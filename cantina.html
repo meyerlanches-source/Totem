@@ -1,0 +1,1402 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#170d08" />
+  <title>Cantina da Meyer — Autoatendimento</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Poppins:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    :root {
+      --wood-bg: #170d08;
+      --wood-card: #2f1a10;
+      --wood-border: rgba(245, 158, 11, 0.28);
+      --gold-light: #fde047;
+      --gold-main: #f59e0b;
+      --red-main: #dc2626;
+      --cream-text: #fff8ed;
+      --soft-text: #dec7b4;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      font-family: 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--wood-bg);
+      background-image:
+        radial-gradient(circle at 50% 0%, rgba(245, 158, 11, 0.16) 0%, transparent 55%),
+        linear-gradient(180deg, #1f110a 0%, #110804 100%);
+      color: var(--cream-text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .font-display { font-family: 'Lilita One', cursive; letter-spacing: 0.03em; }
+
+    .awning-strip {
+      height: 16px;
+      width: 100%;
+      background: repeating-linear-gradient(90deg, var(--red-main) 0px, var(--red-main) 26px, #fff7eb 26px, #fff7eb 52px);
+      border-bottom: 2px solid var(--gold-main);
+    }
+
+    .panel-wood {
+      background: linear-gradient(180deg, rgba(47, 26, 16, 0.96) 0%, rgba(27, 14, 8, 0.98) 100%);
+      border: 1.5px solid var(--wood-border);
+      box-shadow: 0 16px 38px rgba(0, 0, 0, 0.55);
+    }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #fde047 0%, #f59e0b 55%, #d97706 100%);
+      color: #180e09;
+      font-weight: 900;
+      box-shadow: 0 8px 24px rgba(245, 158, 11, 0.32);
+      transition: transform 0.14s ease, filter 0.14s ease;
+    }
+    .btn-gold:hover:not(:disabled) { filter: brightness(1.06); transform: translateY(-1px); }
+    .btn-gold:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .kiosk-frame-active {
+      max-width: 780px;
+      margin: 14px auto 32px;
+      border: 4px solid #3a2318;
+      border-radius: 32px;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.85), 0 0 0 2px rgba(245, 158, 11, 0.35);
+      overflow: hidden;
+    }
+
+    .thermal-paper {
+      font-family: 'Courier New', Courier, monospace;
+      background: #fffdf7;
+      color: #161616;
+      border-radius: 6px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+      line-height: 1.38;
+      white-space: pre-wrap;
+    }
+    .thermal-80mm { width: 100%; max-width: 340px; padding: 16px 14px; font-size: 12px; }
+    .thermal-58mm { width: 100%; max-width: 255px; padding: 14px 10px; font-size: 11px; }
+
+    @keyframes pulseRing {
+      0% { transform: scale(0.94); opacity: 0.85; }
+      70% { transform: scale(1.08); opacity: 0.15; }
+      100% { transform: scale(0.94); opacity: 0.85; }
+    }
+    .tef-ring { animation: pulseRing 1.6s infinite ease-in-out; }
+
+    @media print {
+      body * { visibility: hidden !important; }
+      #printThermalArea, #printThermalArea * { visibility: visible !important; }
+      #printThermalArea { position: fixed; left: 0; top: 0; width: 100%; background: #fff !important; color: #000 !important; }
+      body.printing-modal-receipt #printThermalArea,
+      body.printing-modal-receipt #printThermalArea * { visibility: hidden !important; }
+      body.printing-modal-receipt #receiptPrintArea,
+      body.printing-modal-receipt #receiptPrintArea * { visibility: visible !important; }
+      body.printing-modal-receipt #receiptPrintArea { position: fixed; left: 0; top: 0; width: 100%; background: #fff !important; color: #000 !important; }
+    }
+
+    body.tracking-standalone #topChrome,
+    body.tracking-standalone .awning-strip,
+    body.tracking-standalone #kioskShell { display: none !important; }
+    body.tracking-standalone { padding-bottom: 0 !important; }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="pb-20">
+  <div class="awning-strip"></div>
+
+  <header id="topChrome" class="sticky top-0 z-50 bg-[#120905]/95 backdrop-blur border-b border-amber-500/30 px-3 py-2.5">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2.5">
+      <div class="flex items-center gap-2.5" onclick="App.handleBrandTap()">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-red-600 to-red-900 border border-amber-400 flex items-center justify-center text-lg">🍔</div>
+        <div>
+          <div class="text-xs font-black text-amber-300 leading-tight">CANTINA DA MEYER</div>
+          <div id="hdrKioskMeta" class="flex items-center gap-2 text-[10px] text-[#dec7b4]"><span>Totem Autoatendimento</span></div>
+          <div id="hdrStaffMeta" class="hidden flex items-center gap-2 text-[10px] text-[#dec7b4]">
+            <span id="hdrQueueTicker">Senhas: 0 preparo • 0 prontas</span>
+            <span>•</span>
+            <span id="hdrLowStockTicker">0 alertas estoque</span>
+            <span>•</span>
+            <span id="hdrCloudStatus" class="text-amber-300 font-bold">☁️ Local</span>
+          </div>
+        </div>
+      </div>
+
+      <nav id="staffNav" class="hidden flex items-center gap-1 bg-black/50 p-1 rounded-full border border-amber-500/30 overflow-x-auto max-w-full no-scrollbar">
+        <button type="button" id="navBtnTotem" onclick="App.switchMode('totem')" class="mode-btn px-3 py-1.5 rounded-full text-xs font-extrabold whitespace-nowrap bg-gradient-to-r from-yellow-300 to-amber-500 text-[#180e09]">🛒 Totem (Aluno)</button>
+        <button type="button" id="navBtnKitchen" onclick="App.switchMode('kitchen')" class="mode-btn px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap text-[#dec7b4] hover:text-white flex items-center gap-1.5">
+          👨‍🍳 Cozinha / KDS <span id="badgeKitchenCount" class="px-1.5 py-0.5 rounded-full bg-red-600 text-white text-[10px] font-black">0</span>
+        </button>
+        <button type="button" id="navBtnStock" onclick="App.switchMode('stock')" class="mode-btn px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap text-[#dec7b4] hover:text-white">📦 Estoque &amp; Gestão</button>
+        <button type="button" id="navBtnHardware" onclick="App.switchMode('hardware')" class="mode-btn px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap text-[#dec7b4] hover:text-white">⚙️ Hardware &amp; Nuvem</button>
+        <button type="button" onclick="App.openTrackingWindow()" class="px-3 py-1.5 rounded-full text-xs font-extrabold whitespace-nowrap bg-emerald-600/30 hover:bg-emerald-600/50 border border-emerald-400/50 text-emerald-200">📺 Tela de Pedidos ↗</button>
+      </nav>
+
+      <div id="staffActions" class="hidden flex items-center gap-1.5">
+        <button type="button" id="btnToggleFrame" onclick="App.toggleKioskFrame()" class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-[11px] font-bold text-amber-200 hidden md:inline-flex items-center gap-1">📐 Moldura 32"</button>
+        <button type="button" onclick="App.openLastReceiptModal()" class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-[11px] font-bold text-white">🧾 Comanda</button>
+        <button type="button" onclick="App.confirmResetDemo()" class="px-2.5 py-1.5 rounded-xl bg-red-900/50 hover:bg-red-800/60 border border-red-500/40 text-[11px] font-bold text-red-200">↺ Reset</button>
+      </div>
+    </div>
+  </header>
+
+  <div id="toastArea" class="fixed top-16 right-4 z-[300] flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none"></div>
+
+  <div id="kioskShell" class="max-w-7xl mx-auto px-3 sm:px-5 pt-4 transition-all">
+    <section id="modeTotem">
+      <div id="totemAttractScreen" class="panel-wood rounded-3xl p-8 sm:p-14 text-center relative overflow-hidden mb-5">
+        <div class="text-white font-display text-2xl sm:text-3xl leading-none">CANTINA DA MEYER</div>
+        <div class="font-display text-4xl sm:text-6xl bg-gradient-to-b from-yellow-200 via-amber-400 to-amber-600 bg-clip-text text-transparent leading-none mt-2">AUTOATENDIMENTO</div>
+        <div class="mt-7">
+          <button type="button" onclick="App.openDiningStep()" class="btn-gold px-12 py-5 rounded-2xl text-lg sm:text-xl uppercase tracking-wide inline-flex items-center gap-2">
+            🚀 Iniciar Pedido
+          </button>
+        </div>
+      </div>
+
+      <div id="totemDiningScreen" class="hidden panel-wood rounded-3xl p-6 sm:p-10 text-center mb-5">
+        <div class="flex justify-start mb-2">
+          <button type="button" onclick="App.backToAttract()" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-amber-200">← Voltar</button>
+        </div>
+        <h2 class="font-display text-3xl sm:text-4xl text-amber-300">Como será o seu pedido?</h2>
+        <p class="text-xs sm:text-sm text-[#dec7b4] mt-1 mb-6">Escolha uma opção para abrir o cardápio</p>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-xl mx-auto">
+          <button type="button" onclick="App.startKioskOrder('COMER_AQUI')" class="panel-wood hover:border-amber-400 rounded-2xl p-6 text-left flex items-center gap-4 transition">
+            <span class="text-4xl">🍽️</span>
+            <div>
+              <div class="font-extrabold text-amber-300 text-lg">Comer na Cantina</div>
+              <div class="text-xs text-[#dec7b4]">Mesa / refeitório interno</div>
+            </div>
+          </button>
+          <button type="button" onclick="App.startKioskOrder('RETIRAR')" class="panel-wood hover:border-amber-400 rounded-2xl p-6 text-left flex items-center gap-4 transition">
+            <span class="text-4xl">🛍️</span>
+            <div>
+              <div class="font-extrabold text-amber-300 text-lg">Retirar no Balcão</div>
+              <div class="text-xs text-[#dec7b4]">Embalagem para viagem</div>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <div id="totemCatalogScreen" class="hidden">
+        <div class="panel-wood rounded-2xl p-3.5 mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <button type="button" onclick="App.openDiningStep()" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-amber-200">← Tipo de Pedido</button>
+            <span id="diningBadge" class="px-3 py-1 rounded-full bg-red-600/30 border border-amber-400/50 text-xs font-extrabold text-amber-200">🍽️ Comer na Cantina</span>
+          </div>
+          <div class="flex items-center gap-3 text-xs">
+            <div class="bg-black/40 px-3 py-1.5 rounded-xl border border-amber-500/25">
+              <span class="text-amber-300 font-extrabold">PREPARO:</span>
+              <span id="miniPreparingTokens" class="font-black text-white ml-1">—</span>
+            </div>
+            <div class="bg-emerald-950/60 px-3 py-1.5 rounded-xl border border-emerald-400/40">
+              <span class="text-emerald-300 font-extrabold">PRONTO:</span>
+              <span id="miniReadyTokens" class="font-black text-emerald-200 ml-1">—</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <div class="lg:col-span-8">
+            <input type="search" id="totemSearch" oninput="App.renderCatalog()" placeholder="🔎 Buscar coxinha, combo, Coca-Cola, chocolate..." class="w-full h-12 px-4 rounded-2xl bg-black/50 border border-amber-500/30 text-sm text-white placeholder-[#dec7b4]/50 focus:outline-none focus:border-amber-400 mb-3" />
+            <div id="categoryTabs" class="flex gap-2 overflow-x-auto pb-2 mb-4 no-scrollbar"></div>
+            <div id="catalogGrid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3.5"></div>
+          </div>
+
+          <aside class="lg:col-span-4 lg:sticky lg:top-20">
+            <div class="panel-wood rounded-3xl p-4">
+              <div class="flex items-center justify-between mb-3">
+                <h2 class="font-display text-xl text-amber-300">🛒 Meu Pedido</h2>
+                <button type="button" onclick="App.clearCart()" class="text-xs font-bold text-red-300 hover:text-red-200">Limpar</button>
+              </div>
+              <div id="cartItemsContainer" class="space-y-2.5 max-h-[340px] overflow-y-auto pr-1"></div>
+              <div id="upsellBox" class="mt-3 pt-3 border-t border-amber-500/20 hidden">
+                <div class="text-[11px] font-extrabold uppercase text-amber-300 mb-2">✨ Que tal completar?</div>
+                <div id="upsellButtons" class="flex flex-wrap gap-1.5"></div>
+              </div>
+              <div class="mt-4 pt-3 border-t border-amber-500/25 space-y-1.5 text-sm">
+                <div class="flex justify-between text-[#dec7b4]"><span>Itens</span><span id="cartQtyTotal" class="font-bold text-white">0</span></div>
+                <div class="flex justify-between text-lg font-black text-amber-300"><span>Total</span><span id="cartPriceTotal">R$ 0,00</span></div>
+              </div>
+              <button type="button" id="btnOpenCheckout" onclick="App.openCheckoutModal()" disabled class="btn-gold w-full py-3.5 rounded-2xl text-sm uppercase tracking-wide mt-4">💳 Ir para Pagamento (TEF / Pix)</button>
+            </div>
+          </aside>
+        </div>
+      </div>
+
+      <div id="mobileCartBar" onclick="App.openCheckoutModal()" class="hidden lg:hidden fixed bottom-3 left-1/2 -translate-x-1/2 w-[calc(100%-1.5rem)] max-w-lg z-40 bg-[#140a05]/95 border-2 border-amber-400 rounded-2xl px-4 py-3 shadow-2xl flex items-center justify-between gap-3 cursor-pointer">
+        <div class="flex items-center gap-3">
+          <span id="mobileCartBadge" class="w-9 h-9 rounded-xl bg-amber-400 text-[#180e09] font-black flex items-center justify-center text-sm">0</span>
+          <div>
+            <div class="text-sm font-black text-amber-300">Ver Carrinho • <span id="mobileCartTotal">R$ 0,00</span></div>
+            <div class="text-[11px] text-[#dec7b4]">Toque para revisar e pagar</div>
+          </div>
+        </div>
+        <span class="btn-gold px-3.5 py-2 rounded-xl text-xs uppercase">Pagar</span>
+      </div>
+    </section>
+
+    <section id="modeKitchen" class="hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div class="lg:col-span-8 space-y-4">
+          <div class="panel-wood rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="font-display text-2xl text-amber-300">👨‍🍳 Monitor da Cozinha (KDS)</h2>
+              <p class="text-xs text-[#dec7b4]">Pedidos confirmados no totem entram automaticamente aqui.</p>
+            </div>
+            <div class="flex gap-2">
+              <button type="button" onclick="App.openTrackingWindow()" class="px-3.5 py-2 rounded-xl bg-emerald-600/30 border border-emerald-400/50 text-xs font-extrabold text-emerald-200">📺 Abrir Tela TV ↗</button>
+              <button type="button" onclick="App.simulateIncomingOrder()" class="px-3.5 py-2 rounded-xl bg-amber-500/20 border border-amber-400/50 text-xs font-extrabold text-amber-200">⚡ Simular Pedido Teste</button>
+            </div>
+          </div>
+          <div id="kdsOrdersList" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+        </div>
+
+        <aside class="lg:col-span-4 panel-wood rounded-3xl p-4 lg:sticky lg:top-20">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 class="font-display text-lg text-amber-300">🖨️ Impressora Térmica</h3>
+              <p class="text-[11px] text-[#dec7b4]">ESC/POS • Porta USB/Rede</p>
+            </div>
+            <div class="flex bg-black/50 p-1 rounded-xl border border-amber-500/30 text-xs font-bold">
+              <button type="button" id="btnPaper80" onclick="App.setPaperWidth('80mm')" class="px-2.5 py-1 rounded-lg bg-amber-400 text-[#180e09]">80mm</button>
+              <button type="button" id="btnPaper58" onclick="App.setPaperWidth('58mm')" class="px-2.5 py-1 rounded-lg text-[#dec7b4]">58mm</button>
+            </div>
+          </div>
+          <div id="printThermalArea" class="flex justify-center my-3">
+            <div id="thermalPreview" class="thermal-paper thermal-80mm"></div>
+          </div>
+          <div class="grid grid-cols-2 gap-2 mt-3">
+            <button type="button" onclick="App.printThermal('kitchen')" class="btn-gold py-2.5 rounded-xl text-xs uppercase">🖨️ Imprimir</button>
+            <button type="button" onclick="App.downloadThermalTxt()" class="px-3 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-bold text-white">⬇️ Baixar .TXT</button>
+          </div>
+          <label class="mt-3 flex items-center justify-between gap-2 text-[11px] text-[#dec7b4] bg-black/35 border border-white/10 rounded-xl px-3 py-2 cursor-pointer">
+            <span>Auto-imprimir ao aprovar pagamento</span>
+            <input type="checkbox" id="chkAutoPrint" onchange="App.toggleAutoPrint(this.checked)" class="accent-amber-400" />
+          </label>
+        </aside>
+      </div>
+    </section>
+
+    <section id="modeStock" class="hidden space-y-4">
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="panel-wood rounded-2xl p-4"><div class="text-[11px] font-bold uppercase text-[#dec7b4]">Faturamento do Dia</div><div id="kpiRevenue" class="text-2xl font-black text-amber-300 mt-1">R$ 0,00</div></div>
+        <div class="panel-wood rounded-2xl p-4"><div class="text-[11px] font-bold uppercase text-[#dec7b4]">Pedidos Confirmados</div><div id="kpiOrdersCount" class="text-2xl font-black text-white mt-1">0</div></div>
+        <div class="panel-wood rounded-2xl p-4"><div class="text-[11px] font-bold uppercase text-[#dec7b4]">Estoque Baixo</div><div id="kpiLowStock" class="text-2xl font-black text-yellow-300 mt-1">0</div></div>
+        <div class="panel-wood rounded-2xl p-4"><div class="text-[11px] font-bold uppercase text-[#dec7b4]">Esgotados (Auto-Off)</div><div id="kpiOutStock" class="text-2xl font-black text-red-400 mt-1">0</div></div>
+      </div>
+
+      <div class="panel-wood rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-3">
+          <label class="text-xs font-bold text-amber-200 flex items-center gap-2">
+            Perfil de Edição:
+            <select id="stockRoleSelect" onchange="App.updateStockRole(this.value)" class="px-3 py-1.5 rounded-xl bg-black/60 border border-amber-500/40 text-white text-xs font-bold">
+              <option value="staff">👔 Funcionário / Gestor</option>
+              <option value="client_demo">🎓 Aluno / Cliente (Modo Demo)</option>
+            </select>
+          </label>
+          <label class="text-xs font-bold text-amber-200 flex items-center gap-2">
+            Alerta Estoque Baixo &le;
+            <input type="number" id="lowStockThresholdInput" min="1" max="50" onchange="App.updateThreshold(this.value)" class="w-16 px-2 py-1 rounded-xl bg-black/60 border border-amber-500/40 text-white text-xs font-bold text-center" />
+          </label>
+        </div>
+        <button type="button" onclick="App.openNewProductModal()" class="btn-gold px-4 py-2 rounded-xl text-xs uppercase">+ Novo Item</button>
+      </div>
+
+      <div class="panel-wood rounded-3xl p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h2 class="font-display text-xl text-amber-300">📦 Controle de Estoque em Tempo Real</h2>
+          <div class="flex gap-1.5">
+            <button type="button" onclick="App.setStockFilter('all')" id="stkFilterAll" class="px-3 py-1 rounded-full text-xs font-extrabold bg-amber-400 text-[#180e09]">Todos</button>
+            <button type="button" onclick="App.setStockFilter('low')" id="stkFilterLow" class="px-3 py-1 rounded-full text-xs font-bold bg-white/10 text-[#dec7b4]">Baixo</button>
+            <button type="button" onclick="App.setStockFilter('out')" id="stkFilterOut" class="px-3 py-1 rounded-full text-xs font-bold bg-white/10 text-[#dec7b4]">Esgotados</button>
+          </div>
+        </div>
+        <div id="stockManagementList" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <section id="modeHardware" class="hidden space-y-4">
+      <div class="panel-wood rounded-3xl p-6 space-y-4">
+        <h2 class="font-display text-2xl text-amber-300">⚙️ Integração Real — Totem</h2>
+        <div class="bg-black/45 border border-emerald-500/25 rounded-2xl p-4 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div class="text-xs font-extrabold uppercase text-emerald-300">Supabase Realtime + Deploy GitHub / Vercel</div>
+              <div class="text-xs text-[#dec7b4] mt-0.5">Sincroniza totens, KDS, Estoque e Tela de Pedidos.</div>
+            </div>
+            <button type="button" onclick="App.openTrackingWindow()" class="btn-gold px-4 py-2 rounded-xl text-xs uppercase">📺 Abrir Painel de Pedidos</button>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div>
+              <label class="text-[11px] font-bold text-amber-200 block mb-1">Supabase Project URL</label>
+              <input type="url" id="cfgSupaUrl" class="w-full px-3 py-2 rounded-xl bg-black/60 border border-amber-500/30 text-xs text-white" />
+            </div>
+            <div>
+              <label class="text-[11px] font-bold text-amber-200 block mb-1">Supabase Publishable Key</label>
+              <input type="text" id="cfgSupaKey" class="w-full px-3 py-2 rounded-xl bg-black/60 border border-amber-500/30 text-xs text-white" />
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="App.saveSupabaseConfig()" class="btn-gold px-4 py-2 rounded-xl text-xs uppercase">☁️ Conectar &amp; Sincronizar Supabase</button>
+            <button type="button" onclick="App.copySupabaseSchemaSql()" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-bold text-amber-200">📋 Copiar SQL das Tabelas</button>
+            <button type="button" onclick="App.downloadVercelConfig()" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-bold text-emerald-200">⬇️ Baixar vercel.json</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <section id="standaloneTrackingView" class="hidden min-h-screen flex flex-col bg-[#110804] text-[#fff8ed]">
+    <div class="awning-strip"></div>
+    <div class="px-4 sm:px-6 py-3 bg-[#190d07]/95 border-b border-amber-500/35 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-red-600 to-red-900 border-2 border-amber-400 flex items-center justify-center text-2xl">📺</div>
+        <div>
+          <div class="font-display text-2xl sm:text-3xl text-amber-300 leading-none">ACOMPANHAMENTO DE PEDIDOS</div>
+          <div class="text-xs text-[#dec7b4]">Cantina da Meyer</div>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <select id="tvFilterDining" onchange="App.renderStandaloneTracking()" class="px-3 py-2 rounded-xl bg-black/60 border border-amber-500/35 text-white font-bold">
+          <option value="ALL">Todos os Pedidos</option>
+          <option value="COMER_AQUI">🍽️ Comer na Cantina</option>
+          <option value="RETIRAR">🛍️ Retirar no Balcão</option>
+        </select>
+        <select id="tvScaleSelect" onchange="App.setTvScale(this.value)" class="px-3 py-2 rounded-xl bg-black/60 border border-amber-500/35 text-white font-bold">
+          <option value="1">Escala TV: 100%</option>
+          <option value="1.15">Escala TV: 115%</option>
+          <option value="1.3">Escala TV: 130%</option>
+        </select>
+        <button type="button" id="btnTvSound" onclick="App.toggleTvSound()" class="px-3 py-2 rounded-xl bg-emerald-600/30 border border-emerald-400/50 text-emerald-200 font-extrabold">🔔 Som: ON</button>
+        <button type="button" onclick="App.playChime(true)" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 font-bold">🔊 Testar Alerta</button>
+        <button type="button" onclick="App.toggleTvFullscreen()" class="px-3 py-2 rounded-xl bg-amber-500/20 border border-amber-400/50 text-amber-200 font-extrabold">⛶ Tela Cheia</button>
+      </div>
+    </div>
+
+    <div id="tvBoardScaleWrap" class="flex-1 p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start transition-transform origin-top">
+      <div class="lg:col-span-5 panel-wood rounded-3xl p-5 border-amber-400/40">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="font-display text-2xl sm:text-3xl text-amber-300">⏳ EM PREPARO</h2>
+          <span id="tvPrepCount" class="px-3.5 py-1 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-200 font-black text-sm">0</span>
+        </div>
+        <div id="tvPreparingGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
+      </div>
+
+      <div class="lg:col-span-5 panel-wood rounded-3xl p-5 border-2 border-emerald-400/70">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="font-display text-2xl sm:text-3xl text-emerald-300">✅ PRONTO P/ RETIRAR</h2>
+          <span id="tvReadyCount" class="px-3.5 py-1 rounded-full bg-emerald-500/25 border border-emerald-400/60 text-emerald-200 font-black text-sm">0</span>
+        </div>
+        <div id="tvReadyGrid" class="grid grid-cols-2 gap-3.5"></div>
+      </div>
+
+      <div class="lg:col-span-2 panel-wood rounded-3xl p-4 border-white/15">
+        <h3 class="font-display text-lg text-[#dec7b4] mb-3">🛍️ RETIRADOS</h3>
+        <div id="tvDeliveredList" class="space-y-2 text-xs"></div>
+      </div>
+    </div>
+  </section>
+
+  <div id="modalCheckout" class="hidden fixed inset-0 z-[200] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="panel-wood rounded-3xl w-full max-w-lg p-5 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-display text-2xl text-amber-300">💳 Finalizar Pagamento</h3>
+        <button type="button" onclick="App.closeModal('modalCheckout')" class="px-3 py-1 rounded-xl bg-white/10 text-xs font-bold">✕</button>
+      </div>
+      <div class="bg-black/40 border border-amber-500/30 rounded-2xl p-3.5 mb-4 flex items-center justify-between">
+        <div>
+          <div class="text-xs text-[#dec7b4]">Modalidade: <strong id="chkDiningLabel" class="text-white">Comer na Cantina</strong></div>
+          <div id="chkItemsSummary" class="text-xs text-amber-200 mt-0.5">0 itens</div>
+        </div>
+        <div id="chkTotalAmount" class="text-2xl font-black text-amber-300">R$ 0,00</div>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2 mb-4">
+        <button type="button" id="payTabCredit" onclick="App.selectPaymentMethod('CREDIT')" class="p-3 rounded-2xl border-2 border-amber-400 bg-amber-500/20 text-center"><div class="text-xl">💳</div><div class="text-xs font-black text-amber-200 mt-1">Crédito TEF</div></button>
+        <button type="button" id="payTabDebit" onclick="App.selectPaymentMethod('DEBIT')" class="p-3 rounded-2xl border border-white/15 bg-black/35 text-center"><div class="text-xl">🏧</div><div class="text-xs font-bold text-[#dec7b4] mt-1">Débito TEF</div></button>
+        <button type="button" id="payTabPix" onclick="App.selectPaymentMethod('PIX')" class="p-3 rounded-2xl border border-white/15 bg-black/35 text-center"><div class="text-xl">💠</div><div class="text-xs font-bold text-[#dec7b4] mt-1">Pix QR Code</div></button>
+      </div>
+
+      <div id="payPanelTef" class="bg-black/35 border border-white/10 rounded-2xl p-4 text-center mb-4">
+        <div class="w-16 h-16 mx-auto rounded-full bg-amber-500/20 border-2 border-amber-400 flex items-center justify-center text-3xl tef-ring mb-2">📡</div>
+        <div id="tefTitle" class="font-extrabold text-amber-200 text-sm">Aproxime ou insira o cartão na maquininha</div>
+        <p id="tefStatusText" class="text-xs text-[#dec7b4] mt-1">Pronto para iniciar transação TEF no totem.</p>
+      </div>
+
+      <div id="payPanelPix" class="hidden bg-black/35 border border-amber-500/30 rounded-2xl p-4 text-center mb-4">
+        <div class="bg-white p-3 rounded-2xl inline-flex items-center justify-center mb-2"><div id="pixQrContainer"></div></div>
+        <div class="text-xs text-[#dec7b4] mb-2">Escaneie no app do banco ou copie o código EMVCo:</div>
+        <div class="flex gap-2">
+          <input type="text" id="pixEmvInput" readonly class="flex-1 px-3 py-2 rounded-xl bg-black/60 border border-white/15 text-[11px] text-amber-200 font-mono" />
+          <button type="button" onclick="App.copyPixCode()" class="px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-bold">📋</button>
+        </div>
+      </div>
+
+      <button type="button" id="btnConfirmPayment" onclick="App.confirmPaymentAndPrint()" class="btn-gold w-full py-3.5 rounded-2xl text-sm uppercase">✅ Confirmar Pagamento &amp; Enviar p/ Cozinha</button>
+    </div>
+  </div>
+
+  <div id="modalReceipt" class="hidden fixed inset-0 z-[220] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="panel-wood rounded-3xl w-full max-w-md p-5 text-center max-h-[92vh] overflow-y-auto">
+      <div class="text-xs font-extrabold uppercase text-emerald-300">✅ Pagamento Aprovado • Enviado à Cozinha</div>
+      <div id="receiptTokenBig" class="font-display text-5xl text-amber-300 my-1">#T-001</div>
+      <p class="text-xs text-[#dec7b4] mb-3">A comanda térmica foi gerada e o pedido já aparece no KDS.</p>
+      <div class="flex justify-center mb-4">
+        <div id="receiptPrintArea" class="flex justify-center w-full">
+          <div id="receiptModalPaper" class="thermal-paper thermal-80mm text-left"></div>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" onclick="App.printThermal('modal')" class="btn-gold py-3 rounded-xl text-xs uppercase">🖨️ Imprimir</button>
+        <button type="button" onclick="App.finishAndNewOrder()" class="px-3 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs uppercase">Novo Pedido</button>
+      </div>
+      <button type="button" onclick="App.copyEscPosPayload()" class="w-full mt-2 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/30 text-amber-200 font-bold text-xs">📋 Copiar JSON ESC/POS p/ Ponte da Cozinha</button>
+      <button type="button" onclick="App.openTrackingWindow()" class="w-full mt-2 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-amber-400/40 text-amber-200 font-extrabold text-xs uppercase">📺 Acompanhar na Tela de Pedidos (Janela Separada) ↗</button>
+    </div>
+  </div>
+
+  <div id="modalNewProduct" class="hidden fixed inset-0 z-[220] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="panel-wood rounded-3xl w-full max-w-md p-5">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-display text-xl text-amber-300">➕ Novo Item no Estoque</h3>
+        <button type="button" onclick="App.closeModal('modalNewProduct')" class="px-3 py-1 rounded-xl bg-white/10 text-xs font-bold">✕</button>
+      </div>
+      <form onsubmit="App.saveNewProduct(event)" class="space-y-3">
+        <div>
+          <label class="text-xs font-bold text-amber-200 block mb-1">Nome</label>
+          <input type="text" id="newProdName" required placeholder="Ex: Pão de Queijo Recheado" class="w-full px-3 py-2.5 rounded-xl bg-black/50 border border-amber-500/30 text-sm text-white" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-xs font-bold text-amber-200 block mb-1">Categoria</label>
+            <select id="newProdCat" class="w-full px-3 py-2.5 rounded-xl bg-black/50 border border-amber-500/30 text-sm text-white">
+              <option value="Lanches">Lanches</option>
+              <option value="Bebidas">Bebidas</option>
+              <option value="Bomboniere">Bomboniere</option>
+              <option value="Combos">Combos</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-xs font-bold text-amber-200 block mb-1">Emoji</label>
+            <input type="text" id="newProdEmoji" value="🧀" class="w-full px-3 py-2.5 rounded-xl bg-black/50 border border-amber-500/30 text-sm text-white text-center" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-xs font-bold text-amber-200 block mb-1">Preço (R$)</label>
+            <input type="number" step="0.01" min="0.5" id="newProdPrice" required value="7.50" class="w-full px-3 py-2.5 rounded-xl bg-black/50 border border-amber-500/30 text-sm text-white" />
+          </div>
+          <div>
+            <label class="text-xs font-bold text-amber-200 block mb-1">Estoque Inicial</label>
+            <input type="number" min="0" id="newProdStock" required value="12" class="w-full px-3 py-2.5 rounded-xl bg-black/50 border border-amber-500/30 text-sm text-white" />
+          </div>
+        </div>
+        <button type="submit" class="btn-gold w-full py-3 rounded-xl text-sm uppercase">Salvar no Estoque</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'meyer_totem_proto_v1';
+    const SYNC_CHANNEL_NAME = 'meyer_kds_sync_v1';
+    const SUPA_CFG_KEY = 'meyer_supa_cfg_v1';
+    const IDLE_TIMEOUT_MS = 75000;
+    const DEFAULT_SUPABASE_CONFIG = {
+      url: 'https://kymnabgywxzdkfsqpjuu.supabase.co',
+      key: 'sb_publishable_rZV2IFdkGL6NA0n4_yxU7w_RdW6ztwL'
+    };
+
+    const SEED_PRODUCTS = [
+      { id: 1, name: 'Coxinha de Frango', category: 'Lanches', emoji: '🍗', price: 7.50, stock: 18, active: true },
+      { id: 2, name: 'Empada de Palmito', category: 'Lanches', emoji: '🥧', price: 8.00, stock: 12, active: true },
+      { id: 3, name: 'Coca-Cola Lata 350ml', category: 'Bebidas', emoji: '🥤', price: 6.00, stock: 24, active: true },
+      { id: 4, name: 'Suco Natural 300ml', category: 'Bebidas', emoji: '🧃', price: 6.50, stock: 10, active: true },
+      { id: 5, name: 'KitKat Ao Leite', category: 'Bomboniere', emoji: '🍫', price: 4.50, stock: 20, active: true },
+      { id: 6, name: 'Combo Executivo Meyer', category: 'Combos', emoji: '🍔', price: 16.50, stock: 14, active: true }
+    ];
+
+    const SUPABASE_SCHEMA_SQL = `-- Execute este script no SQL Editor do Supabase (projeto kymnabgywxzdkfsqpjuu)
+create table if not exists public.meyer_state (
+  id integer primary key,
+  payload jsonb not null,
+  updated_at timestamptz not null default now()
+);
+alter table public.meyer_state enable row level security;
+drop policy if exists "meyer_state_public_rw" on public.meyer_state;
+create policy "meyer_state_public_rw" on public.meyer_state for all using (true) with check (true);
+do $$
+begin
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'meyer_state'
+  ) then
+    alter publication supabase_realtime add table public.meyer_state;
+  end if;
+end $$;`;
+
+    const App = {
+      state: {
+        products: [],
+        orders: [],
+        tokenCounter: 1,
+        lowStockThreshold: 5,
+        paperWidth: '80mm',
+        autoPrint: false,
+        stockRole: 'staff'
+      },
+      cart: [],
+      diningMode: 'COMER_AQUI',
+      selectedCategory: 'Todos',
+      stockFilter: 'all',
+      paymentMethod: 'CREDIT',
+      lastReceiptOrder: null,
+      brandTaps: 0,
+      staffUnlocked: false,
+      tvSound: true,
+      knownReadyIds: new Set(),
+      idleTimer: null,
+      channel: null,
+      supabaseClient: null,
+      supabaseChannel: null,
+      isRemoteApplying: false,
+
+      init() {
+        this.loadState();
+        this.loadSupabaseInputs();
+        this.setupChannel();
+        this.initSupabaseSync(false);
+        this.bindIdleWatchdog();
+
+        const viewParam = this.getRequestedView();
+        if (viewParam === 'tracking') {
+          document.body.classList.add('tracking-standalone');
+          document.getElementById('standaloneTrackingView').classList.remove('hidden');
+          this.renderStandaloneTracking();
+          return;
+        }
+
+        if (['kitchen', 'stock', 'hardware'].includes(viewParam)) {
+          this.unlockStaff(viewParam);
+        } else {
+          this.switchMode('totem');
+        }
+
+        document.getElementById('chkAutoPrint').checked = !!this.state.autoPrint;
+        document.getElementById('lowStockThresholdInput').value = this.state.lowStockThreshold;
+        document.getElementById('stockRoleSelect').value = this.state.stockRole;
+        this.setPaperWidth(this.state.paperWidth);
+        this.renderAll();
+      },
+
+      getRequestedView() {
+        const params = new URLSearchParams(window.location.search);
+        const q = (params.get('view') || '').toLowerCase();
+        if (q) return q;
+        const hash = (window.location.hash || '').replace(/^#/, '').toLowerCase();
+        return hash;
+      },
+
+      handleBrandTap() {
+        this.brandTaps += 1;
+        if (this.brandTaps >= 5) {
+          this.brandTaps = 0;
+          this.unlockStaff('kitchen');
+          this.toast('🔓 Modo equipe liberado.', 'success');
+        }
+      },
+
+      unlockStaff(mode = 'kitchen') {
+        this.staffUnlocked = true;
+        document.getElementById('staffNav').classList.remove('hidden');
+        document.getElementById('staffActions').classList.remove('hidden');
+        document.getElementById('hdrKioskMeta').classList.add('hidden');
+        document.getElementById('hdrStaffMeta').classList.remove('hidden');
+        this.switchMode(mode);
+      },
+
+      switchMode(mode) {
+        if (!this.staffUnlocked && mode !== 'totem') mode = 'totem';
+        ['totem', 'kitchen', 'stock', 'hardware'].forEach((m) => {
+          document.getElementById('mode' + m.charAt(0).toUpperCase() + m.slice(1)).classList.toggle('hidden', m !== mode);
+          const btn = document.getElementById('navBtn' + m.charAt(0).toUpperCase() + m.slice(1));
+          if (btn) {
+            btn.className = m === mode
+              ? 'mode-btn px-3 py-1.5 rounded-full text-xs font-extrabold whitespace-nowrap bg-gradient-to-r from-yellow-300 to-amber-500 text-[#180e09]'
+              : 'mode-btn px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap text-[#dec7b4] hover:text-white flex items-center gap-1.5';
+          }
+        });
+        this.renderCart();
+      },
+
+      toggleKioskFrame() {
+        document.getElementById('kioskShell').classList.toggle('kiosk-frame-active');
+      },
+
+      bindIdleWatchdog() {
+        const reset = () => {
+          clearTimeout(this.idleTimer);
+          this.idleTimer = setTimeout(() => {
+            if (!this.staffUnlocked && this.cart.length === 0) this.backToAttract();
+          }, IDLE_TIMEOUT_MS);
+        };
+        ['pointerdown', 'keydown', 'touchstart'].forEach((ev) => window.addEventListener(ev, reset, { passive: true }));
+        reset();
+      },
+
+      loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            this.state = { ...this.state, ...parsed };
+            if (!Array.isArray(this.state.products) || !this.state.products.length) {
+              this.state.products = structuredClone(SEED_PRODUCTS);
+            }
+            return;
+          }
+        } catch (e) {}
+        this.state.products = structuredClone(SEED_PRODUCTS);
+      },
+
+      saveState(pushCloud = true) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(this.state));
+        if (this.channel && !this.isRemoteApplying) {
+          this.channel.postMessage({ type: 'STATE_SYNC', state: this.state });
+        }
+        if (pushCloud && !this.isRemoteApplying) {
+          this.pushSupabaseState();
+        }
+      },
+
+      setupChannel() {
+        try {
+          this.channel = new BroadcastChannel(SYNC_CHANNEL_NAME);
+          this.channel.onmessage = (ev) => {
+            if (ev.data?.type === 'STATE_SYNC' && ev.data.state) {
+              this.isRemoteApplying = true;
+              this.state = { ...this.state, ...ev.data.state };
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(this.state));
+              this.renderAll();
+              this.isRemoteApplying = false;
+            }
+          };
+        } catch (e) {}
+
+        window.addEventListener('storage', (ev) => {
+          if (ev.key === STORAGE_KEY && ev.newValue) {
+            this.isRemoteApplying = true;
+            this.state = { ...this.state, ...JSON.parse(ev.newValue) };
+            this.renderAll();
+            this.isRemoteApplying = false;
+          }
+        });
+      },
+
+      loadSupabaseInputs() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(SUPA_CFG_KEY) || 'null');
+          const cfg = saved?.url && saved?.key ? saved : DEFAULT_SUPABASE_CONFIG;
+          const u = document.getElementById('cfgSupaUrl');
+          const k = document.getElementById('cfgSupaKey');
+          if (u) u.value = cfg.url;
+          if (k) k.value = cfg.key;
+        } catch (e) {}
+      },
+
+      async saveSupabaseConfig() {
+        const url = (document.getElementById('cfgSupaUrl')?.value || '').trim();
+        const key = (document.getElementById('cfgSupaKey')?.value || '').trim();
+        if (!url || !key) return this.toast('Informe URL e chave pública do Supabase.', 'error');
+        localStorage.setItem(SUPA_CFG_KEY, JSON.stringify({ url, key }));
+        await this.initSupabaseSync(true);
+      },
+
+      async initSupabaseSync(showFeedback = false) {
+        try {
+          const saved = JSON.parse(localStorage.getItem(SUPA_CFG_KEY) || 'null');
+          const cfg = saved?.url && saved?.key ? saved : DEFAULT_SUPABASE_CONFIG;
+          if (!cfg.url || !cfg.key || !window.supabase) {
+            this.updateCloudBadge(false);
+            return;
+          }
+          this.supabaseClient = window.supabase.createClient(cfg.url, cfg.key);
+          const { data, error } = await this.supabaseClient.from('meyer_state').select('payload').eq('id', 1).maybeSingle();
+          if (error) throw error;
+          if (data?.payload) {
+            this.isRemoteApplying = true;
+            this.state = { ...this.state, ...data.payload };
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(this.state));
+            this.renderAll();
+            this.isRemoteApplying = false;
+          } else {
+            await this.pushSupabaseState();
+          }
+
+          if (this.supabaseChannel) {
+            await this.supabaseClient.removeChannel(this.supabaseChannel);
+          }
+          this.supabaseChannel = this.supabaseClient
+            .channel('meyer_state_realtime')
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'meyer_state', filter: 'id=eq.1' }, (payload) => {
+              const nextPayload = payload.new?.payload;
+              if (!nextPayload) return;
+              this.isRemoteApplying = true;
+              this.state = { ...this.state, ...nextPayload };
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(this.state));
+              this.renderAll();
+              this.isRemoteApplying = false;
+            })
+            .subscribe();
+
+          this.updateCloudBadge(true);
+          if (showFeedback) this.toast('☁️ Supabase Realtime conectado!', 'success');
+        } catch (err) {
+          this.updateCloudBadge(false);
+          if (showFeedback) this.toast('Falha ao conectar Supabase: ' + (err.message || err), 'error');
+        }
+      },
+
+      async pushSupabaseState() {
+        if (!this.supabaseClient) return { ok: false, localOnly: true };
+        try {
+          const { error } = await this.supabaseClient.from('meyer_state').upsert({
+            id: 1,
+            payload: this.state,
+            updated_at: new Date().toISOString()
+          });
+          if (error) throw error;
+          this.updateCloudBadge(true);
+          return { ok: true, localOnly: false };
+        } catch (err) {
+          this.updateCloudBadge(false);
+          return { ok: false, error: err };
+        }
+      },
+
+      updateCloudBadge(online) {
+        const el = document.getElementById('hdrCloudStatus');
+        if (!el) return;
+        el.textContent = online ? '☁️ Supabase Online' : '☁️ Local';
+        el.className = online ? 'text-emerald-300 font-bold' : 'text-amber-300 font-bold';
+      },
+
+      openDiningStep() {
+        document.getElementById('totemAttractScreen')?.classList.add('hidden');
+        document.getElementById('totemCatalogScreen')?.classList.add('hidden');
+        document.getElementById('totemDiningScreen')?.classList.remove('hidden');
+      },
+
+      backToAttract() {
+        document.getElementById('totemDiningScreen')?.classList.add('hidden');
+        document.getElementById('totemCatalogScreen')?.classList.add('hidden');
+        document.getElementById('totemAttractScreen')?.classList.remove('hidden');
+      },
+
+      startKioskOrder(mode) {
+        this.diningMode = mode === 'RETIRAR' ? 'RETIRAR' : 'COMER_AQUI';
+        const badge = document.getElementById('diningBadge');
+        if (badge) {
+          badge.textContent = this.diningMode === 'COMER_AQUI' ? '🍽️ Comer na Cantina' : '🛍️ Retirar no Balcão';
+        }
+        document.getElementById('totemAttractScreen')?.classList.add('hidden');
+        document.getElementById('totemDiningScreen')?.classList.add('hidden');
+        document.getElementById('totemCatalogScreen')?.classList.remove('hidden');
+        this.renderCatalog();
+        this.renderCart();
+      },
+
+      renderCatalog() {
+        const grid = document.getElementById('catalogGrid');
+        const tabs = document.getElementById('categoryTabs');
+        if (!grid || !tabs) return;
+
+        const q = (document.getElementById('totemSearch')?.value || '').trim().toLowerCase();
+        const cats = ['Todos', ...new Set(this.state.products.map((p) => p.category || 'Outros'))];
+        if (!cats.includes(this.selectedCategory)) this.selectedCategory = 'Todos';
+
+        tabs.innerHTML = cats.map((c) => {
+          const active = c === this.selectedCategory;
+          return `<button type="button" onclick="App.selectCategory('${this.esc(c)}')" class="px-3.5 py-1.5 rounded-full text-xs font-extrabold whitespace-nowrap ${active ? 'bg-amber-400 text-[#180e09]' : 'bg-white/10 text-[#dec7b4]'}">${this.esc(c)}</button>`;
+        }).join('');
+
+        const items = this.state.products.filter((p) => {
+          if (!p.active || p.stock <= 0) return false;
+          if (this.selectedCategory !== 'Todos' && p.category !== this.selectedCategory) return false;
+          if (q && !String(p.name).toLowerCase().includes(q) && !String(p.category || '').toLowerCase().includes(q)) return false;
+          return true;
+        });
+
+        grid.innerHTML = items.map((p) => `
+          <div class="panel-wood rounded-2xl p-4 flex flex-col justify-between gap-3">
+            <div>
+              <div class="flex items-start justify-between gap-2">
+                <span class="text-3xl">${p.emoji || '🍽️'}</span>
+                <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-black/40 text-amber-200">${p.stock} disp.</span>
+              </div>
+              <div class="font-extrabold text-sm text-white mt-2">${this.esc(p.name)}</div>
+              <div class="text-xs text-[#dec7b4]">${this.esc(p.category || 'Geral')}</div>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-base font-black text-amber-300">${this.money(p.price)}</span>
+              <button type="button" onclick="App.addToCart(${p.id})" class="btn-gold px-3.5 py-2 rounded-xl text-xs uppercase">+ Adicionar</button>
+            </div>
+          </div>
+        `).join('') || '<div class="col-span-full panel-wood rounded-2xl p-6 text-center text-sm text-[#dec7b4]">Nenhum item disponível.</div>';
+      },
+
+      selectCategory(cat) {
+        this.selectedCategory = cat;
+        this.renderCatalog();
+      },
+
+      addToCart(productId) {
+        const prod = this.state.products.find((p) => p.id === productId);
+        if (!prod || !prod.active || prod.stock <= 0) return;
+        const existing = this.cart.find((i) => i.id === productId);
+        const currentQty = existing ? existing.qty : 0;
+        if (currentQty + 1 > prod.stock) {
+          return this.toast('Estoque máximo atingido para este item.', 'error');
+        }
+        if (existing) existing.qty += 1;
+        else this.cart.push({ id: prod.id, name: prod.name, emoji: prod.emoji, price: prod.price, qty: 1 });
+        this.renderCart();
+      },
+
+      updateCartQty(productId, delta) {
+        const idx = this.cart.findIndex((i) => i.id === productId);
+        if (idx === -1) return;
+        const prod = this.state.products.find((p) => p.id === productId);
+        const nextQty = this.cart[idx].qty + delta;
+        if (nextQty <= 0) this.cart.splice(idx, 1);
+        else if (prod && nextQty > prod.stock) return this.toast('Sem estoque suficiente.', 'error');
+        else this.cart[idx].qty = nextQty;
+        this.renderCart();
+      },
+
+      clearCart() {
+        this.cart = [];
+        this.renderCart();
+      },
+
+      renderCart() {
+        const box = document.getElementById('cartItemsContainer');
+        const qtyEl = document.getElementById('cartQtyTotal');
+        const totEl = document.getElementById('cartPriceTotal');
+        const btn = document.getElementById('btnOpenCheckout');
+        const mobBar = document.getElementById('mobileCartBar');
+        if (!box) return;
+
+        const qty = this.cart.reduce((s, i) => s + i.qty, 0);
+        const total = this.cart.reduce((s, i) => s + i.qty * i.price, 0);
+
+        box.innerHTML = this.cart.map((i) => `
+          <div class="bg-black/35 border border-white/10 rounded-xl p-2.5 flex items-center justify-between gap-2 text-xs">
+            <div class="min-w-0">
+              <div class="font-bold text-white truncate">${i.emoji || '🍽️'} ${this.esc(i.name)}</div>
+              <div class="text-[#dec7b4]">${this.money(i.price * i.qty)}</div>
+            </div>
+            <div class="flex items-center gap-1">
+              <button type="button" onclick="App.updateCartQty(${i.id}, -1)" class="w-6 h-6 rounded bg-white/10 font-black">-</button>
+              <span class="px-1.5 font-extrabold">${i.qty}</span>
+              <button type="button" onclick="App.updateCartQty(${i.id}, 1)" class="w-6 h-6 rounded bg-white/10 font-black">+</button>
+            </div>
+          </div>
+        `).join('') || '<div class="text-xs text-[#dec7b4] text-center py-6">Selecione itens no cardápio.</div>';
+
+        if (qtyEl) qtyEl.textContent = String(qty);
+        if (totEl) totEl.textContent = this.money(total);
+        if (btn) btn.disabled = qty === 0;
+
+        const isTotemVisible = !document.getElementById('modeTotem')?.classList.contains('hidden');
+        const isCatalogVisible = !document.getElementById('totemCatalogScreen')?.classList.contains('hidden');
+        if (mobBar) {
+          mobBar.classList.toggle('hidden', !(qty > 0 && isTotemVisible && isCatalogVisible));
+          const mBadge = document.getElementById('mobileCartBadge');
+          const mTotal = document.getElementById('mobileCartTotal');
+          if (mBadge) mBadge.textContent = String(qty);
+          if (mTotal) mTotal.textContent = this.money(total);
+        }
+
+        const upsellBox = document.getElementById('upsellBox');
+        const upsellBtns = document.getElementById('upsellButtons');
+        if (upsellBox && upsellBtns) {
+          const drinks = this.state.products.filter((p) => p.active && p.stock > 0 && p.category === 'Bebidas').slice(0, 3);
+          upsellBox.classList.toggle('hidden', drinks.length === 0);
+          upsellBtns.innerHTML = drinks.map((d) => `
+            <button type="button" onclick="App.addToCart(${d.id})" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 text-[11px] font-bold text-amber-200">+ ${d.emoji} ${this.esc(d.name)} (${this.money(d.price)})</button>
+          `).join('');
+        }
+      },
+
+      selectPaymentMethod(method) {
+        this.paymentMethod = method;
+        const map = { CREDIT: 'payTabCredit', DEBIT: 'payTabDebit', PIX: 'payTabPix' };
+        Object.entries(map).forEach(([k, id]) => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          el.className = k === method
+            ? 'p-3 rounded-2xl border-2 border-amber-400 bg-amber-500/20 text-center'
+            : 'p-3 rounded-2xl border border-white/15 bg-black/35 text-center';
+        });
+
+        const isPix = method === 'PIX';
+        document.getElementById('payPanelTef')?.classList.toggle('hidden', isPix);
+        document.getElementById('payPanelPix')?.classList.toggle('hidden', !isPix);
+
+        if (isPix) {
+          const total = this.cart.reduce((s, i) => s + i.qty * i.price, 0);
+          const emv = `00020126580014BR.GOV.BCB.PIX0136cantina-meyer-pix@exemplo.com52040000530398654${total.toFixed(2).length.toString().padStart(2, '0')}${total.toFixed(2)}5802BR5916CANTINA DA MEYER6009SAO PAULO62070503***6304ABCD`;
+          const inp = document.getElementById('pixEmvInput');
+          const qr = document.getElementById('pixQrContainer');
+          if (inp) inp.value = emv;
+          if (qr) {
+            qr.innerHTML = '';
+            if (window.QRCode) new QRCode(qr, { text: emv, width: 148, height: 148 });
+          }
+        } else {
+          const title = document.getElementById('tefTitle');
+          const status = document.getElementById('tefStatusText');
+          if (title) title.textContent = method === 'CREDIT' ? 'Aproxime ou insira o cartão de CRÉDITO' : 'Aproxime ou insira o cartão de DÉBITO';
+          if (status) status.textContent = 'Aguardando confirmação da maquininha TEF.';
+        }
+      },
+
+      copySupabaseSchemaSql() {
+        navigator.clipboard?.writeText(SUPABASE_SCHEMA_SQL).catch(() => {});
+        this.toast('SQL do Supabase copiado!', 'success');
+      },
+
+      downloadVercelConfig() {
+        const json = JSON.stringify({ rewrites: [{ source: '/(.*)', destination: '/index.html' }] }, null, 2);
+        const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'vercel.json';
+        a.click();
+      },
+
+      openCheckoutModal() {
+        if (!this.cart.length) return;
+        const total = this.cart.reduce((s, i) => s + i.qty * i.price, 0);
+        const qty = this.cart.reduce((s, i) => s + i.qty, 0);
+        document.getElementById('chkDiningLabel').textContent = this.diningMode === 'COMER_AQUI' ? 'Comer na Cantina' : 'Retirar no Balcão';
+        document.getElementById('chkItemsSummary').textContent = `${qty} item(ns)`;
+        document.getElementById('chkTotalAmount').textContent = this.money(total);
+        this.selectPaymentMethod(this.paymentMethod);
+        document.getElementById('modalCheckout').classList.remove('hidden');
+      },
+
+      async saveNewProduct(ev) {
+        ev.preventDefault();
+        const name = document.getElementById('newProdName').value.trim();
+        const category = document.getElementById('newProdCat').value;
+        const emoji = document.getElementById('newProdEmoji').value.trim() || '🍽️';
+        const price = Math.max(0.5, parseFloat(document.getElementById('newProdPrice').value) || 5);
+        const stock = Math.max(0, parseInt(document.getElementById('newProdStock').value, 10) || 0);
+        if (!name) return;
+        this.state.products.push({ id: Date.now(), name, category, emoji, price, stock, active: stock > 0 });
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(this.state));
+        if (this.channel && !this.isRemoteApplying) {
+          this.channel.postMessage({ type: 'STATE_SYNC', state: this.state });
+        }
+        const sync = await this.pushSupabaseState();
+        this.closeModal('modalNewProduct');
+        ev.target.reset();
+        this.renderAll();
+        if (sync.ok) {
+          this.toast('Item salvo direto no Supabase e sincronizado!', 'success');
+        } else {
+          this.toast('Item salvo localmente (Supabase offline ou sem permissão).', 'error');
+        }
+      },
+
+      confirmPaymentAndPrint() {
+        if (!this.cart.length) return;
+        const token = `#T-${String(this.state.tokenCounter++).padStart(3, '0')}`;
+        const items = this.cart.map((i) => ({ ...i }));
+        const total = items.reduce((s, i) => s + i.qty * i.price, 0);
+
+        for (const item of items) {
+          const prod = this.state.products.find((p) => p.id === item.id);
+          if (prod) {
+            prod.stock = Math.max(0, prod.stock - item.qty);
+            if (prod.stock === 0) prod.active = false;
+          }
+        }
+
+        const order = {
+          id: Date.now(),
+          token,
+          diningMode: this.diningMode,
+          paymentMethod: this.paymentMethod,
+          items,
+          total,
+          status: 'PREPARING',
+          createdAt: new Date().toISOString()
+        };
+
+        this.state.orders.unshift(order);
+        this.lastReceiptOrder = order;
+        this.cart = [];
+        this.saveState(true);
+
+        this.closeModal('modalCheckout');
+        this.renderReceiptModal(order);
+        this.renderAll();
+
+        if (this.state.autoPrint) {
+          setTimeout(() => this.printThermal('modal'), 250);
+        }
+      },
+
+      renderReceiptModal(order) {
+        document.getElementById('receiptTokenBig').textContent = order.token;
+        document.getElementById('receiptModalPaper').textContent = this.formatThermalReceipt(order);
+        document.getElementById('modalReceipt').classList.remove('hidden');
+      },
+
+      openLastReceiptModal() {
+        if (!this.lastReceiptOrder && this.state.orders.length) this.lastReceiptOrder = this.state.orders[0];
+        if (!this.lastReceiptOrder) return this.toast('Ainda não há comanda emitida.', 'error');
+        this.renderReceiptModal(this.lastReceiptOrder);
+      },
+
+      finishAndNewOrder() {
+        this.closeModal('modalReceipt');
+        this.backToAttract();
+      },
+
+      formatThermalReceipt(order) {
+        const lines = [
+          'CANTINA DA MEYER',
+          '--------------------------------',
+          `SENHA: ${order.token}`,
+          `TIPO : ${order.diningMode === 'COMER_AQUI' ? 'COMER NA CANTINA' : 'RETIRAR BALCAO'}`,
+          `PAGTO: ${order.paymentMethod}`,
+          '--------------------------------',
+          ...order.items.map((i) => `${i.qty}x ${i.name}  ${this.money(i.price * i.qty)}`),
+          '--------------------------------',
+          `TOTAL: ${this.money(order.total)}`
+        ];
+        return lines.join('\n');
+      },
+
+      setPaperWidth(width) {
+        this.state.paperWidth = width;
+        const is80 = width === '80mm';
+        ['thermalPreview', 'receiptModalPaper'].forEach((id) => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          el.classList.toggle('thermal-80mm', is80);
+          el.classList.toggle('thermal-58mm', !is80);
+        });
+        document.getElementById('btnPaper80').className = is80 ? 'px-2.5 py-1 rounded-lg bg-amber-400 text-[#180e09]' : 'px-2.5 py-1 rounded-lg text-[#dec7b4]';
+        document.getElementById('btnPaper58').className = !is80 ? 'px-2.5 py-1 rounded-lg bg-amber-400 text-[#180e09]' : 'px-2.5 py-1 rounded-lg text-[#dec7b4]';
+        this.saveState(false);
+      },
+
+      printThermal(target = 'kitchen') {
+        if (target === 'modal') document.body.classList.add('printing-modal-receipt');
+        window.print();
+        setTimeout(() => document.body.classList.remove('printing-modal-receipt'), 400);
+      },
+
+      downloadThermalTxt() {
+        const order = this.lastReceiptOrder || this.state.orders[0];
+        if (!order) return this.toast('Sem pedido para exportar.', 'error');
+        const blob = new Blob([this.formatThermalReceipt(order)], { type: 'text/plain;charset=utf-8' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `comanda_${order.token.replace('#', '')}.txt`;
+        a.click();
+      },
+
+      copyEscPosPayload() {
+        const order = this.lastReceiptOrder || this.state.orders[0];
+        if (!order) return;
+        const payload = JSON.stringify({
+          kiosk_model: 'TOTEM_WEB',
+          printer_target: 'COZINHA_01_80MM',
+          ticket: order.token,
+          dining_mode: order.diningMode,
+          payment_method: order.paymentMethod,
+          cut_paper: true
+        }, null, 2);
+        navigator.clipboard?.writeText(payload).catch(() => {});
+        this.toast('Payload ESC/POS copiado!', 'success');
+      },
+
+      toggleAutoPrint(checked) {
+        this.state.autoPrint = !!checked;
+        this.saveState(false);
+      },
+
+      simulateIncomingOrder() {
+        const sample = this.state.products.find((p) => p.active && p.stock > 0) || SEED_PRODUCTS[0];
+        this.cart = [{ id: sample.id, name: sample.name, emoji: sample.emoji, price: sample.price, qty: 1 }];
+        this.paymentMethod = 'PIX';
+        this.confirmPaymentAndPrint();
+        this.closeModal('modalReceipt');
+      },
+
+      renderKds() {
+        const active = this.state.orders.filter((o) => o.status !== 'DELIVERED');
+        document.getElementById('badgeKitchenCount').textContent = active.filter((o) => o.status === 'PREPARING').length;
+        const latest = this.state.orders[0];
+        document.getElementById('thermalPreview').textContent = latest ? this.formatThermalReceipt(latest) : 'Aguardando pedidos...';
+
+        document.getElementById('kdsOrdersList').innerHTML = active.map((o) => `
+          <div class="panel-wood rounded-2xl p-4 flex flex-col justify-between gap-3">
+            <div class="flex items-center justify-between">
+              <span class="font-display text-2xl text-amber-300">${o.token}</span>
+              <span class="text-[11px] font-extrabold px-2.5 py-1 rounded-full ${o.status === 'READY' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-200'}">${o.status === 'READY' ? 'PRONTO' : 'EM PREPARO'}</span>
+            </div>
+            <div class="text-xs text-[#dec7b4]">${o.diningMode === 'COMER_AQUI' ? '🍽️ Comer na Cantina' : '🛍️ Retirar no Balcão'}</div>
+            <div class="space-y-1 text-xs">
+              ${o.items.map((i) => `<div>${i.qty}x ${i.emoji} ${this.esc(i.name)}</div>`).join('')}
+            </div>
+            <div class="flex gap-2">
+              <button type="button" onclick="App.focusOrderReceipt(${o.id})" class="px-3 py-2 rounded-xl bg-white/10 text-xs font-bold">🖨️</button>
+              ${o.status === 'PREPARING'
+                ? `<button type="button" onclick="App.setOrderStatus(${o.id}, 'READY')" class="btn-gold flex-1 py-2 rounded-xl text-xs uppercase">Marcar Pronto</button>`
+                : `<button type="button" onclick="App.setOrderStatus(${o.id}, 'DELIVERED')" class="flex-1 py-2 rounded-xl bg-emerald-600 text-white font-extrabold text-xs uppercase">Entregue</button>`}
+            </div>
+          </div>
+        `).join('') || '<div class="col-span-full panel-wood rounded-2xl p-6 text-center text-sm text-[#dec7b4]">Nenhum pedido na fila.</div>';
+      },
+
+      focusOrderReceipt(orderId) {
+        const order = this.state.orders.find((o) => o.id === orderId);
+        if (!order) return;
+        this.lastReceiptOrder = order;
+        document.getElementById('thermalPreview').textContent = this.formatThermalReceipt(order);
+        this.printThermal('kitchen');
+      },
+
+      setOrderStatus(orderId, status) {
+        const order = this.state.orders.find((o) => o.id === orderId);
+        if (!order) return;
+        order.status = status;
+        this.saveState(true);
+        this.renderAll();
+      },
+
+      openTrackingWindow() {
+        const url = new URL(window.location.href);
+        url.searchParams.set('view', 'tracking');
+        const win = window.open(url.toString(), 'MeyerOrderTV', 'noopener');
+        if (!win) window.location.href = url.toString();
+      },
+
+      renderStandaloneTracking() {
+        const filter = document.getElementById('tvFilterDining')?.value || 'ALL';
+        const orders = this.state.orders.filter((o) => filter === 'ALL' || o.diningMode === filter);
+        const prep = orders.filter((o) => o.status === 'PREPARING');
+        const ready = orders.filter((o) => o.status === 'READY');
+        const delivered = orders.filter((o) => o.status === 'DELIVERED').slice(0, 8);
+
+        document.getElementById('tvPrepCount').textContent = prep.length;
+        document.getElementById('tvReadyCount').textContent = ready.length;
+
+        document.getElementById('tvPreparingGrid').innerHTML = prep.map((o) => `
+          <div class="bg-black/45 border border-amber-400/40 rounded-2xl p-4 text-center">
+            <div class="font-display text-4xl text-amber-300">${o.token}</div>
+            <div class="text-[11px] text-[#dec7b4] mt-1">${o.diningMode === 'COMER_AQUI' ? 'Cantina' : 'Balcão'}</div>
+          </div>
+        `).join('') || '<div class="col-span-full text-center text-sm text-[#dec7b4]">Sem senhas em preparo</div>';
+
+        const newlyReady = ready.some((o) => !this.knownReadyIds.has(o.id));
+        ready.forEach((o) => this.knownReadyIds.add(o.id));
+        if (newlyReady && this.tvSound) this.playChime(false);
+
+        document.getElementById('tvReadyGrid').innerHTML = ready.map((o) => `
+          <div class="bg-emerald-950/70 border-2 border-emerald-400 rounded-2xl p-5 text-center ready-token-flash">
+            <div class="font-display text-5xl text-emerald-300">${o.token}</div>
+            <div class="text-xs font-bold text-emerald-100 mt-1">${o.diningMode === 'COMER_AQUI' ? '🍽️ Cantina' : '🛍️ Balcão'}</div>
+          </div>
+        `).join('') || '<div class="col-span-full text-center text-sm text-[#dec7b4]">Aguardando pedidos prontos</div>';
+
+        document.getElementById('tvDeliveredList').innerHTML = delivered.map((o) => `
+          <div class="px-3 py-2 rounded-xl bg-black/35 border border-white/10 flex justify-between">
+            <span class="font-bold text-white">${o.token}</span>
+            <span class="text-[#dec7b4]">OK</span>
+          </div>
+        `).join('') || '<div class="text-[#dec7b4]">Nenhum</div>';
+      },
+
+      setTvScale(val) {
+        document.getElementById('tvBoardScaleWrap').style.transform = `scale(${val})`;
+      },
+
+      toggleTvSound() {
+        this.tvSound = !this.tvSound;
+        document.getElementById('btnTvSound').textContent = this.tvSound ? '🔔 Som: ON' : '🔕 Som: OFF';
+      },
+
+      toggleTvFullscreen() {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+        else document.exitFullscreen?.().catch(() => {});
+      },
+
+      playChime() {
+        try {
+          const ctx = new (window.AudioContext || window.webkitAudioContext)();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(880, ctx.currentTime);
+          gain.gain.setValueAtTime(0.12, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.35);
+        } catch (e) {}
+      },
+
+      setStockFilter(filter) {
+        this.stockFilter = filter;
+        ['all', 'low', 'out'].forEach((f) => {
+          const btn = document.getElementById('stkFilter' + f.charAt(0).toUpperCase() + f.slice(1));
+          btn.className = f === filter ? 'px-3 py-1 rounded-full text-xs font-extrabold bg-amber-400 text-[#180e09]' : 'px-3 py-1 rounded-full text-xs font-bold bg-white/10 text-[#dec7b4]';
+        });
+        this.renderStock();
+      },
+
+      updateStockRole(role) {
+        this.state.stockRole = role;
+        this.saveState(false);
+      },
+
+      updateThreshold(val) {
+        this.state.lowStockThreshold = Math.max(1, parseInt(val, 10) || 5);
+        this.saveState(true);
+        this.renderAll();
+      },
+
+      adjustStock(productId, delta) {
+        const prod = this.state.products.find((p) => p.id === productId);
+        if (!prod) return;
+        prod.stock = Math.max(0, prod.stock + delta);
+        if (prod.stock > 0 && !prod.active) prod.active = true;
+        if (prod.stock === 0) prod.active = false;
+        this.saveState(true);
+        this.renderAll();
+      },
+
+      toggleProductActive(productId) {
+        const prod = this.state.products.find((p) => p.id === productId);
+        if (!prod) return;
+        if (!prod.active && prod.stock === 0) prod.stock = 5;
+        prod.active = !prod.active;
+        this.saveState(true);
+        this.renderAll();
+      },
+
+      openNewProductModal() {
+        document.getElementById('modalNewProduct').classList.remove('hidden');
+      },
+
+      renderStock() {
+        const th = this.state.lowStockThreshold;
+        const list = this.state.products.filter((p) => {
+          if (this.stockFilter === 'low') return p.stock > 0 && p.stock <= th;
+          if (this.stockFilter === 'out') return p.stock === 0 || !p.active;
+          return true;
+        });
+
+        document.getElementById('stockManagementList').innerHTML = list.map((p) => `
+          <div class="bg-black/35 border border-white/10 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div class="font-extrabold text-sm text-white">${p.emoji} ${this.esc(p.name)}</div>
+              <div class="text-xs text-[#dec7b4]">${this.esc(p.category)} • ${this.money(p.price)} • Estoque: <strong class="text-amber-300">${p.stock}</strong></div>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="App.adjustStock(${p.id}, -1)" class="px-2.5 py-1.5 rounded-xl bg-white/10 font-black">-1</button>
+              <button type="button" onclick="App.adjustStock(${p.id}, 5)" class="px-2.5 py-1.5 rounded-xl bg-white/10 font-black">+5</button>
+              <button type="button" onclick="App.toggleProductActive(${p.id})" class="px-3 py-1.5 rounded-xl text-xs font-extrabold ${p.active ? 'bg-emerald-600/30 text-emerald-200' : 'bg-red-600/30 text-red-200'}">${p.active ? 'Ativo' : 'Inativo'}</button>
+            </div>
+          </div>
+        `).join('') || '<div class="text-center text-xs text-[#dec7b4] py-4">Nenhum item nesse filtro.</div>';
+      },
+
+      renderKpisAndTickers() {
+        const revenue = this.state.orders.reduce((s, o) => s + (o.total || 0), 0);
+        const prepCount = this.state.orders.filter((o) => o.status === 'PREPARING').length;
+        const readyCount = this.state.orders.filter((o) => o.status === 'READY').length;
+        const th = this.state.lowStockThreshold;
+        const lowCount = this.state.products.filter((p) => p.stock > 0 && p.stock <= th).length;
+        const outCount = this.state.products.filter((p) => p.stock === 0 || !p.active).length;
+
+        document.getElementById('kpiRevenue').textContent = this.money(revenue);
+        document.getElementById('kpiOrdersCount').textContent = this.state.orders.length;
+        document.getElementById('kpiLowStock').textContent = lowCount;
+        document.getElementById('kpiOutStock').textContent = outCount;
+
+        document.getElementById('hdrQueueTicker').textContent = `Senhas: ${prepCount} preparo • ${readyCount} prontas`;
+        document.getElementById('hdrLowStockTicker').textContent = `${lowCount + outCount} alertas estoque`;
+
+        const prepTokens = this.state.orders.filter((o) => o.status === 'PREPARING').slice(0, 4).map((o) => o.token).join(', ');
+        const readyTokens = this.state.orders.filter((o) => o.status === 'READY').slice(0, 4).map((o) => o.token).join(', ');
+        document.getElementById('miniPreparingTokens').textContent = prepTokens || '—';
+        document.getElementById('miniReadyTokens').textContent = readyTokens || '—';
+      },
+
+      renderAll() {
+        this.renderCatalog();
+        this.renderCart();
+        this.renderKds();
+        this.renderStock();
+        this.renderKpisAndTickers();
+        if (!document.getElementById('standaloneTrackingView').classList.contains('hidden')) {
+          this.renderStandaloneTracking();
+        }
+      },
+
+      confirmResetDemo() {
+        localStorage.removeItem(STORAGE_KEY);
+        this.state.products = structuredClone(SEED_PRODUCTS);
+        this.state.orders = [];
+        this.state.tokenCounter = 1;
+        this.cart = [];
+        this.saveState(true);
+        this.renderAll();
+        this.toast('Dados de demonstração resetados.', 'success');
+      },
+
+      closeModal(id) { document.getElementById(id)?.classList.add('hidden'); },
+      copyPixCode() {
+        const v = document.getElementById('pixEmvInput')?.value || '';
+        navigator.clipboard?.writeText(v).catch(() => {});
+        this.toast('Código Pix copiado!', 'success');
+      },
+      money(v) { return Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); },
+      esc(s) { return String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); },
+      toast(msg, type = 'info') {
+        const area = document.getElementById('toastArea');
+        const el = document.createElement('div');
+        const cls = type === 'error' ? 'border-red-500 text-red-200' : type === 'success' ? 'border-emerald-400 text-emerald-200' : 'border-amber-400 text-amber-100';
+        el.className = `bg-[#1b0f09] border-l-4 ${cls} rounded-xl px-4 py-3 text-xs font-bold shadow-2xl`;
+        el.textContent = msg;
+        area.appendChild(el);
+        setTimeout(() => el.remove(), 3200);
+      }
+    };
+
+    window.addEventListener('DOMContentLoaded', () => App.init());
+  </script>
+</body>
+</html>
