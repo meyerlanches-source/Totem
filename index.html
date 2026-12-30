@@ -1295,12 +1295,14 @@ create policy "product_images_public_update" on storage.objects
         document.getElementById('totemAttractScreen')?.classList.add('hidden');
         document.getElementById('totemCatalogScreen')?.classList.add('hidden');
         document.getElementById('totemDiningScreen')?.classList.remove('hidden');
+        document.getElementById('mobileCartBar')?.classList.add('hidden');
       },
 
       backToAttract() {
         document.getElementById('totemDiningScreen')?.classList.add('hidden');
         document.getElementById('totemCatalogScreen')?.classList.add('hidden');
         document.getElementById('totemAttractScreen')?.classList.remove('hidden');
+        document.getElementById('mobileCartBar')?.classList.add('hidden');
       },
 
       startKioskOrder(mode) {
@@ -1446,7 +1448,7 @@ create policy "product_images_public_update" on storage.objects
         const isTotemVisible = !document.getElementById('modeTotem')?.classList.contains('hidden');
         const isCatalogVisible = !document.getElementById('totemCatalogScreen')?.classList.contains('hidden');
         if (mobBar) {
-          mobBar.classList.toggle('hidden', !(isTotemVisible && isCatalogVisible));
+          mobBar.classList.toggle('hidden', !(isTotemVisible && isCatalogVisible && window.innerWidth < 1024));
           const mSub = document.getElementById('mobileCartSubtitle');
           const mBadge = document.getElementById('mobileCartBadge');
           const mTotal = document.getElementById('mobileCartTotal');
