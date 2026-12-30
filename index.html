@@ -418,7 +418,6 @@
             Perfil de Edição:
             <select id="stockRoleSelect" onchange="App.updateStockRole(this.value)" class="px-3 py-1.5 rounded-xl bg-black/60 border border-amber-500/40 text-white text-xs font-bold">
               <option value="staff">👔 Funcionário / Gestor</option>
-              <option value="client_demo">🎓 Aluno / Cliente (Modo Demo)</option>
             </select>
           </label>
           <label class="text-xs font-bold text-amber-200 flex items-center gap-2">
@@ -832,7 +831,7 @@ create policy "product_images_public_update" on storage.objects
 
         document.getElementById('chkAutoPrint').checked = !!this.state.autoPrint;
         document.getElementById('lowStockThresholdInput').value = this.state.lowStockThreshold;
-        document.getElementById('stockRoleSelect').value = this.state.stockRole;
+        if (document.getElementById('stockRoleSelect')) document.getElementById('stockRoleSelect').value = 'staff'; this.state.stockRole = 'staff';
         this.setPaperWidth(this.state.paperWidth);
         this.renderAll();
       },
