@@ -371,8 +371,7 @@
               <p class="text-xs text-[#dec7b4]">Pedidos confirmados no totem entram automaticamente aqui.</p>
             </div>
             <div class="flex gap-2">
-              <button type="button" onclick="App.openTrackingWindow()" class="px-3.5 py-2 rounded-xl bg-emerald-600/30 border border-emerald-400/50 text-xs font-extrabold text-emerald-200">📺 Abrir Tela TV ↗</button>
-              <button type="button" onclick="App.simulateIncomingOrder()" class="px-3.5 py-2 rounded-xl bg-amber-500/20 border border-amber-400/50 text-xs font-extrabold text-amber-200">⚡ Simular Pedido Teste</button>
+              <button type="button" onclick="App.closeDailyOrders()" class="px-3.5 py-2 rounded-xl bg-red-600/30 hover:bg-red-600/45 border border-red-400/50 text-xs font-extrabold text-red-200 transition">🧾 Encerrar Pedidos (Fechar Caixa)</button>
             </div>
           </div>
           <div id="kdsOrdersList" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
@@ -1601,7 +1600,9 @@ create policy "product_images_public_update" on storage.objects
 
       confirmPaymentAndPrint() {
         if (!this.cart.length) return;
+        if (this.state.tokenCounter > 999) this.state.tokenCounter = 1;
         const token = `${String(this.state.tokenCounter++).padStart(3, '0')}`;
+        if (this.state.tokenCounter > 999) this.state.tokenCounter = 1;
         const items = this.cart.map((i) => ({ ...i }));
         const total = items.reduce((s, i) => s + i.qty * i.price, 0);
 
@@ -1783,6 +1784,19 @@ create policy "product_images_public_update" on storage.objects
       toggleAutoPrint(checked) {
         this.state.autoPrint = !!checked;
         this.saveState(false);
+      },
+
+      closeDailyOrders() {
+        const count = this.state.orders.length;
+        if (!confirm(`Deseja encerrar os pedidos do dia?\n\nIsso vai zerar o Faturamento do Dia e os Pedidos Confirmados (${count} pedido(s)). A sequência das senhas continuará normalmente.`)) {
+          return;
+        }
+        this.state.orders = [];
+        this.lastReceiptOrder = null;
+        this.knownReadyIds.clear();
+        this.saveState(true);
+        this.renderAll();
+        this.toast('Caixa fechado! Faturamento e pedidos do dia zerados.', 'success');
       },
 
       simulateIncomingOrder() {
