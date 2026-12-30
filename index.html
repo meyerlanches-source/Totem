@@ -303,8 +303,8 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-          <div class="lg:col-span-8 flex gap-3 items-start">
+        <div class="flex flex-col gap-6">
+          <div class="flex gap-3 items-start w-full">
             <aside class="w-24 sm:w-28 shrink-0 panel-wood rounded-2xl p-2 sticky top-20 max-h-[calc(100vh-12rem)] overflow-y-auto no-scrollbar">
               <div id="categoryTabs" class="flex flex-col gap-2"></div>
             </aside>
@@ -315,12 +315,12 @@
                 <h2 id="catalogCategoryTitle" class="font-display text-2xl sm:text-3xl text-amber-300 leading-none">Todos</h2>
                 <span id="catalogCategoryCount" class="text-xs font-bold text-[#dec7b4]">0 opções</span>
               </div>
-              <div id="catalogGrid" class="grid grid-cols-2 sm:grid-cols-2 xl:grid-cols-3 gap-3"></div>
+              <div id="catalogGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-3"></div>
             </div>
           </div>
 
-          <aside class="hidden lg:block lg:col-span-4 lg:sticky lg:top-20">
-            <div class="panel-wood rounded-3xl p-4">
+          <section class="w-full max-w-3xl mx-auto">
+            <div class="panel-wood rounded-3xl p-4 sm:p-5">
               <div class="flex items-center justify-between mb-3">
                 <h2 class="font-display text-xl text-amber-300">🛒 Meu Pedido</h2>
                 <button type="button" onclick="App.clearCart()" class="text-xs font-bold text-red-300 hover:text-red-200">Limpar</button>
@@ -336,7 +336,7 @@
               </div>
               <button type="button" id="btnOpenCheckout" onclick="App.openCheckoutModal()" disabled class="btn-gold w-full py-3.5 rounded-2xl text-sm uppercase tracking-wide mt-4">💳 Ir para Pagamento (TEF / Pix)</button>
             </div>
-          </aside>
+          </section>
         </div>
       </div>
 
