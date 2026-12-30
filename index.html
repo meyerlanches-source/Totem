@@ -174,8 +174,7 @@
       <div id="staffActions" class="hidden flex items-center gap-1.5">
         <button type="button" id="btnToggleFrame" onclick="App.toggleKioskFrame()" class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-[11px] font-bold text-amber-200 hidden md:inline-flex items-center gap-1">📐 Moldura 32"</button>
         <button type="button" onclick="App.openLastReceiptModal()" class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-[11px] font-bold text-white">🧾 Comanda</button>
-        <button type="button" onclick="App.forceHardReload()" class="px-2.5 py-1.5 rounded-xl bg-sky-600/30 hover:bg-sky-600/50 border border-sky-400/50 text-[11px] font-bold text-sky-200">🔄 Limpar Cache</button>
-        <button type="button" onclick="App.confirmResetDemo()" class="px-2.5 py-1.5 rounded-xl bg-red-900/50 hover:bg-red-800/60 border border-red-500/40 text-[11px] font-bold text-red-200">↺ Reset</button>
+        <button type="button" onclick="App.lockStaff()" class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-red-900/50 border border-white/15 hover:border-red-500/40 text-[11px] font-bold text-[#dec7b4] hover:text-red-200">🔒 Sair</button>
       </div>
     </div>
   </header>
@@ -392,6 +391,49 @@
 
     <section id="modeHardware" class="hidden space-y-4">
       <div class="panel-wood rounded-3xl p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="font-display text-2xl text-amber-300">🔐 Administradores &amp; Segurança</h2>
+            <p class="text-xs text-[#dec7b4] mt-0.5">Cadastre usuários e altere senhas de acesso à área restrita.</p>
+          </div>
+          <span id="loggedAdminBadge" class="px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/50 text-xs font-extrabold text-amber-200">👤 Admin</span>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <form onsubmit="App.addAdminUser(event)" class="bg-black/40 border border-amber-500/25 rounded-2xl p-4 space-y-3">
+            <div class="text-xs font-extrabold uppercase text-amber-300">➕ Cadastrar Novo Admin</div>
+            <div>
+              <label class="text-[11px] font-bold text-[#dec7b4] block mb-1">Login (usuário)</label>
+              <input type="text" id="newAdminUser" required placeholder="Ex: gerente" class="w-full px-3 py-2 rounded-xl bg-black/60 border border-amber-500/30 text-xs text-white" />
+            </div>
+            <div>
+              <label class="text-[11px] font-bold text-[#dec7b4] block mb-1">Senha</label>
+              <input type="password" id="newAdminPass" required placeholder="Mínimo 4 caracteres" class="w-full px-3 py-2 rounded-xl bg-black/60 border border-amber-500/30 text-xs text-white" />
+            </div>
+            <button type="submit" class="btn-gold w-full py-2.5 rounded-xl text-xs uppercase">Salvar Administrador</button>
+          </form>
+
+          <form onsubmit="App.changeAdminPassword(event)" class="bg-black/40 border border-amber-500/25 rounded-2xl p-4 space-y-3">
+            <div class="text-xs font-extrabold uppercase text-amber-300">🔑 Alterar Senha</div>
+            <div>
+              <label class="text-[11px] font-bold text-[#dec7b4] block mb-1">Usuário</label>
+              <select id="chgPassUser" class="w-full px-3 py-2 rounded-xl bg-black/60 border border-amber-500/30 text-xs text-white font-bold"></select>
+            </div>
+            <div>
+              <label class="text-[11px] font-bold text-[#dec7b4] block mb-1">Nova Senha</label>
+              <input type="password" id="chgPassNew" required placeholder="Digite a nova senha" class="w-full px-3 py-2 rounded-xl bg-black/60 border border-amber-500/30 text-xs text-white" />
+            </div>
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-xs font-extrabold uppercase text-amber-200">Atualizar Senha</button>
+          </form>
+        </div>
+
+        <div class="bg-black/35 border border-white/10 rounded-2xl p-4">
+          <div class="text-xs font-extrabold uppercase text-[#dec7b4] mb-2">Usuários Cadastrados</div>
+          <div id="adminUsersList" class="space-y-2"></div>
+        </div>
+      </div>
+
+      <div class="panel-wood rounded-3xl p-6 space-y-4">
         <h2 class="font-display text-2xl text-amber-300">⚙️ Integração Real — Totem</h2>
         <div class="bg-black/45 border border-emerald-500/25 rounded-2xl p-4 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-3">
@@ -416,6 +458,16 @@
             <button type="button" onclick="App.copySupabaseSchemaSql()" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-bold text-amber-200">📋 Copiar SQL das Tabelas</button>
             <button type="button" onclick="App.downloadVercelConfig()" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-bold text-emerald-200">⬇️ Baixar vercel.json</button>
           </div>
+        </div>
+      </div>
+
+      <div class="panel-wood rounded-3xl p-5 border border-red-500/35">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div class="text-xs font-extrabold uppercase text-red-300">⚠️ Zona de Perigo — Resetar Sistema</div>
+            <div class="text-xs text-[#dec7b4] mt-0.5">Apaga pedidos e restaura o cardápio padrão de demonstração.</div>
+          </div>
+          <button type="button" onclick="App.openResetConfirmModal()" class="px-4 py-2 rounded-xl bg-red-900/50 hover:bg-red-800/70 border border-red-500/50 text-xs font-extrabold uppercase text-red-200">↺ Resetar Dados</button>
         </div>
       </div>
     </section>
@@ -573,6 +625,46 @@
     </div>
   </div>
 
+  <div id="modalAdminLogin" class="hidden fixed inset-0 z-[260] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="panel-wood rounded-3xl w-full max-w-sm p-6 border-2 border-amber-400/50">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-red-600 to-red-900 border border-amber-400 flex items-center justify-center text-xl">🔐</div>
+          <div>
+            <h3 class="font-display text-xl text-amber-300 leading-none">Área Restrita</h3>
+            <p class="text-[11px] text-[#dec7b4] mt-0.5">Acesso administrativo</p>
+          </div>
+        </div>
+        <button type="button" onclick="App.closeModal('modalAdminLogin')" class="px-3 py-1 rounded-xl bg-white/10 text-xs font-bold">✕</button>
+      </div>
+      <form onsubmit="App.submitAdminLogin(event)" class="space-y-3">
+        <div>
+          <label class="text-xs font-bold text-amber-200 block mb-1">Login</label>
+          <input type="text" id="loginAdminUser" required autocomplete="username" placeholder="Digite seu login" class="w-full px-3.5 py-2.5 rounded-xl bg-black/55 border border-amber-500/35 text-sm text-white focus:outline-none focus:border-amber-400" />
+        </div>
+        <div>
+          <label class="text-xs font-bold text-amber-200 block mb-1">Senha</label>
+          <input type="password" id="loginAdminPass" required autocomplete="current-password" placeholder="Digite sua senha" class="w-full px-3.5 py-2.5 rounded-xl bg-black/55 border border-amber-500/35 text-sm text-white focus:outline-none focus:border-amber-400" />
+        </div>
+        <button type="submit" class="btn-gold w-full py-3 rounded-xl text-sm uppercase mt-2">Entrar</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="modalConfirmReset" class="hidden fixed inset-0 z-[270] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="panel-wood rounded-3xl w-full max-w-sm p-6 border-2 border-red-500/60 text-center">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-red-600/25 border border-red-400/50 flex items-center justify-center text-3xl mb-3">⚠️</div>
+      <h3 class="font-display text-2xl text-red-300">Confirmar Reset?</h3>
+      <p class="text-xs text-[#dec7b4] mt-2 mb-5">
+        Essa ação vai <strong class="text-white">apagar todos os pedidos</strong> e restaurar os produtos padrão de demonstração. Deseja continuar?
+      </p>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button type="button" onclick="App.closeModal('modalConfirmReset')" class="py-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-bold text-white uppercase">Cancelar</button>
+        <button type="button" onclick="App.confirmResetDemo()" class="py-3 rounded-xl bg-red-600 hover:bg-red-500 text-xs font-extrabold text-white uppercase">Sim, Resetar</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const STORAGE_KEY = 'meyer_totem_proto_v1';
     const SYNC_CHANNEL_NAME = 'meyer_kds_sync_v1';
@@ -636,8 +728,12 @@ create policy "product_images_public_update" on storage.objects
         lowStockThreshold: 5,
         paperWidth: '80mm',
         autoPrint: false,
-        stockRole: 'staff'
+        stockRole: 'staff',
+        admins: [
+          { user: 'Admin', pass: 'Admin', master: true }
+        ]
       },
+      loggedAdmin: null,
       cart: [],
       diningMode: 'COMER_AQUI',
       selectedCategory: 'Todos',
@@ -828,12 +924,125 @@ create policy "product_images_public_update" on storage.objects
         }
       },
 
+      ensureAdminsList() {
+        if (!Array.isArray(this.state.admins) || !this.state.admins.length) {
+          this.state.admins = [{ user: 'Admin', pass: 'Admin', master: true }];
+        } else if (!this.state.admins.some((a) => String(a.user).toLowerCase() === 'admin')) {
+          this.state.admins.unshift({ user: 'Admin', pass: 'Admin', master: true });
+        }
+      },
+
       handleBrandTap() {
         this.brandTaps += 1;
         if (this.brandTaps >= 5) {
           this.brandTaps = 0;
-          this.unlockStaff('kitchen');
-          this.toast('🔓 Modo equipe liberado.', 'success');
+          this.ensureAdminsList();
+          if (this.staffUnlocked) {
+            this.switchMode('hardware');
+            return;
+          }
+          document.getElementById('loginAdminUser').value = '';
+          document.getElementById('loginAdminPass').value = '';
+          document.getElementById('modalAdminLogin').classList.remove('hidden');
+          setTimeout(() => document.getElementById('loginAdminUser')?.focus(), 100);
+        }
+      },
+
+      submitAdminLogin(ev) {
+        ev.preventDefault();
+        this.ensureAdminsList();
+        const user = (document.getElementById('loginAdminUser')?.value || '').trim();
+        const pass = (document.getElementById('loginAdminPass')?.value || '');
+        const found = this.state.admins.find(
+          (a) => a.user === user && a.pass === pass
+        );
+        if (!found) {
+          this.toast('Login ou senha incorretos.', 'error');
+          return;
+        }
+        this.loggedAdmin = found.user;
+        this.closeModal('modalAdminLogin');
+        this.unlockStaff('kitchen');
+        this.renderAdmins();
+        this.toast(`🔓 Bem-vindo, ${found.user}!`, 'success');
+      },
+
+      lockStaff() {
+        this.staffUnlocked = false;
+        this.loggedAdmin = null;
+        document.getElementById('staffNav')?.classList.add('hidden');
+        document.getElementById('staffActions')?.classList.add('hidden');
+        document.getElementById('hdrKioskMeta')?.classList.remove('hidden');
+        document.getElementById('hdrStaffMeta')?.classList.add('hidden');
+        this.switchMode('totem');
+        this.backToAttract();
+        this.toast('🔒 Área restrita bloqueada.', 'info');
+      },
+
+      addAdminUser(ev) {
+        ev.preventDefault();
+        this.ensureAdminsList();
+        const user = (document.getElementById('newAdminUser')?.value || '').trim();
+        const pass = (document.getElementById('newAdminPass')?.value || '');
+        if (!user || pass.length < 4) {
+          return this.toast('Informe usuário e senha (mín. 4 caracteres).', 'error');
+        }
+        if (this.state.admins.some((a) => a.user.toLowerCase() === user.toLowerCase())) {
+          return this.toast('Este login já está cadastrado.', 'error');
+        }
+        this.state.admins.push({ user, pass, master: false });
+        this.saveState(true);
+        ev.target.reset();
+        this.renderAdmins();
+        this.toast(`Administrador "${user}" cadastrado!`, 'success');
+      },
+
+      changeAdminPassword(ev) {
+        ev.preventDefault();
+        this.ensureAdminsList();
+        const user = (document.getElementById('chgPassUser')?.value || '').trim();
+        const newPass = (document.getElementById('chgPassNew')?.value || '');
+        if (!user || newPass.length < 4) {
+          return this.toast('A nova senha deve ter no mínimo 4 caracteres.', 'error');
+        }
+        const admin = this.state.admins.find((a) => a.user === user);
+        if (!admin) return this.toast('Usuário não encontrado.', 'error');
+        admin.pass = newPass;
+        this.saveState(true);
+        ev.target.reset();
+        this.renderAdmins();
+        this.toast(`Senha de "${user}" alterada com sucesso!`, 'success');
+      },
+
+      removeAdminUser(user) {
+        this.ensureAdminsList();
+        const admin = this.state.admins.find((a) => a.user === user);
+        if (!admin || admin.master) return;
+        this.state.admins = this.state.admins.filter((a) => a.user !== user);
+        this.saveState(true);
+        this.renderAdmins();
+        this.toast(`Administrador "${user}" removido.`, 'info');
+      },
+
+      renderAdmins() {
+        this.ensureAdminsList();
+        const badge = document.getElementById('loggedAdminBadge');
+        if (badge) badge.textContent = `👤 ${this.loggedAdmin || 'Admin'}`;
+        const sel = document.getElementById('chgPassUser');
+        if (sel) {
+          sel.innerHTML = this.state.admins.map((a) => `<option value="${this.esc(a.user)}">${this.esc(a.user)}${a.master ? ' (Master)' : ''}</option>`).join('');
+        }
+        const list = document.getElementById('adminUsersList');
+        if (list) {
+          list.innerHTML = this.state.admins.map((a) => `
+            <div class="bg-black/40 border border-white/10 rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs">
+              <div class="flex items-center gap-2">
+                <span class="font-extrabold text-white">${this.esc(a.user)}</span>
+                ${a.master ? '<span class="px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-200 text-[10px] font-bold">Master</span>' : '<span class="px-2 py-0.5 rounded-full bg-white/10 text-[#dec7b4] text-[10px] font-bold">Admin</span>'}
+              </div>
+              ${a.master ? '<span class="text-[10px] text-[#dec7b4]">Padrão</span>' : `<button type="button" onclick="App.removeAdminUser('${this.esc(a.user)}')" class="px-2.5 py-1 rounded-lg bg-red-600/25 hover:bg-red-600/40 text-red-200 font-bold text-[11px]">Remover</button>`}
+            </div>
+          `).join('');
         }
       },
 
@@ -1738,6 +1947,7 @@ create policy "product_images_public_update" on storage.objects
         this.renderKds();
         this.renderStock();
         this.renderKpisAndTickers();
+        this.renderAdmins();
         if (!document.getElementById('standaloneTrackingView').classList.contains('hidden')) {
           this.renderStandaloneTracking();
         }
@@ -1760,13 +1970,22 @@ create policy "product_images_public_update" on storage.objects
         window.location.replace(url.toString());
       },
 
+      openResetConfirmModal() {
+        document.getElementById('modalConfirmReset')?.classList.remove('hidden');
+      },
+
       confirmResetDemo() {
+        const keepAdmins = Array.isArray(this.state.admins) && this.state.admins.length
+          ? this.state.admins
+          : [{ user: 'Admin', pass: 'Admin', master: true }];
         localStorage.removeItem(STORAGE_KEY);
         this.state.products = structuredClone(SEED_PRODUCTS);
         this.state.orders = [];
         this.state.tokenCounter = 1;
+        this.state.admins = keepAdmins;
         this.cart = [];
         this.saveState(true);
+        this.closeModal('modalConfirmReset');
         this.renderAll();
         this.toast('Dados de demonstração resetados.', 'success');
       },
