@@ -1818,7 +1818,7 @@ create policy "product_images_public_update" on storage.objects
               <button type="button" onclick="App.focusOrderReceipt(${o.id})" class="px-3 py-2 rounded-xl bg-white/10 text-xs font-bold">🖨️</button>
               ${o.status === 'PREPARING'
                 ? `<button type="button" onclick="App.setOrderStatus(${o.id}, 'READY')" class="btn-gold flex-1 py-2 rounded-xl text-xs uppercase">Marcar Pronto</button>`
-                : `<button type="button" onclick="App.setOrderStatus(${o.id}, 'DELIVERED')" class="flex-1 py-2 rounded-xl bg-emerald-600 text-white font-extrabold text-xs uppercase">Entregue</button>`}
+                : `<button type="button" onclick="App.playChime('${o.token}')" title="Chamar novamente" class="px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/50 text-xs font-bold">🔊</button><button type="button" onclick="App.setOrderStatus(${o.id}, 'DELIVERED')" class="flex-1 py-2 rounded-xl bg-emerald-600 text-white font-extrabold text-xs uppercase">Entregue</button>`}
             </div>
           </div>
         `).join('') || '<div class="col-span-full panel-wood rounded-2xl p-6 text-center text-sm text-[#dec7b4]">Nenhum pedido na fila.</div>';
@@ -1886,7 +1886,8 @@ create policy "product_images_public_update" on storage.objects
         }
 
         document.getElementById('tvReadyGrid').innerHTML = ready.map((o) => `
-          <div class="bg-emerald-950/80 border-2 border-emerald-400 rounded-2xl p-5 text-center ready-token-flash">
+          <div class="relative bg-emerald-950/80 border-2 border-emerald-400 rounded-2xl p-5 text-center ready-token-flash">
+            <button type="button" onclick="App.playChime('${o.token}')" title="Chamar pedido novamente" class="absolute top-2.5 right-2.5 w-9 h-9 rounded-full bg-emerald-500/25 hover:bg-emerald-500/45 border border-emerald-300/60 flex items-center justify-center text-lg transition cursor-pointer">🔊</button>
             <div class="text-[11px] font-black uppercase tracking-wider text-emerald-200 mb-1 ready-badge-ping">● PRONTO PARA RETIRAR</div>
             <div class="font-display text-5xl sm:text-6xl text-emerald-300">${o.token}</div>
             <div class="text-xs font-bold text-emerald-100 mt-1">${o.diningMode === 'COMER_AQUI' ? '🍽️ Cantina' : '🛍️ Balcão'}</div>
@@ -1926,7 +1927,7 @@ create policy "product_images_public_update" on storage.objects
             try {
               window.speechSynthesis.cancel();
               const cleanToken = String(token).replace(/[^0-9]/g, '') || token;
-              const utter = new SpeechSynthesisUtterance(`Senha ${cleanToken}, pronta para retirar`);
+              const utter = new SpeechSynthesisUtterance(`Pedido ${cleanToken}, pronto para retirar`);
               utter.lang = 'pt-BR';
               utter.rate = 0.95;
               utter.pitch = 1.05;
