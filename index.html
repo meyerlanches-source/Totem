@@ -219,8 +219,8 @@
         </div>
       </div>
 
-      <div id="totemCatalogScreen" class="hidden">
-        <div class="panel-wood rounded-2xl p-3.5 mb-4 flex flex-wrap items-center justify-between gap-3">
+      <div id="totemCatalogScreen" class="hidden pb-24">
+        <div class="panel-wood rounded-2xl p-3 mb-4 flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-2.5 flex-wrap">
             <button type="button" onclick="App.openDiningStep()" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-amber-200">← Tipo de Pedido</button>
             <span id="diningBadge" class="px-3 py-1 rounded-full bg-red-600/30 border border-amber-400/50 text-xs font-extrabold text-amber-200">🍽️ Comer na Cantina</span>
@@ -237,14 +237,23 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          <div class="lg:col-span-8">
-            <input type="search" id="totemSearch" oninput="App.renderCatalog()" placeholder="🔎 Buscar coxinha, combo, Coca-Cola, chocolate..." class="w-full h-12 px-4 rounded-2xl bg-black/50 border border-amber-500/30 text-sm text-white placeholder-[#dec7b4]/50 focus:outline-none focus:border-amber-400 mb-3" />
-            <div id="categoryTabs" class="flex gap-2 overflow-x-auto pb-2 mb-4 no-scrollbar"></div>
-            <div id="catalogGrid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3.5"></div>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          <div class="lg:col-span-8 flex gap-3 items-start">
+            <aside class="w-24 sm:w-28 shrink-0 panel-wood rounded-2xl p-2 sticky top-20 max-h-[calc(100vh-12rem)] overflow-y-auto no-scrollbar">
+              <div id="categoryTabs" class="flex flex-col gap-2"></div>
+            </aside>
+
+            <div class="flex-1 min-w-0">
+              <input type="search" id="totemSearch" oninput="App.renderCatalog()" placeholder="🔎 Buscar coxinha, combo, Coca-Cola..." class="w-full h-11 px-4 rounded-2xl bg-black/50 border border-amber-500/30 text-sm text-white placeholder-[#dec7b4]/50 focus:outline-none focus:border-amber-400 mb-3" />
+              <div class="flex items-baseline justify-between mb-3 px-1">
+                <h2 id="catalogCategoryTitle" class="font-display text-2xl sm:text-3xl text-amber-300 leading-none">Todos</h2>
+                <span id="catalogCategoryCount" class="text-xs font-bold text-[#dec7b4]">0 opções</span>
+              </div>
+              <div id="catalogGrid" class="grid grid-cols-2 sm:grid-cols-2 xl:grid-cols-3 gap-3"></div>
+            </div>
           </div>
 
-          <aside class="lg:col-span-4 lg:sticky lg:top-20">
+          <aside class="hidden lg:block lg:col-span-4 lg:sticky lg:top-20">
             <div class="panel-wood rounded-3xl p-4">
               <div class="flex items-center justify-between mb-3">
                 <h2 class="font-display text-xl text-amber-300">🛒 Meu Pedido</h2>
@@ -265,15 +274,17 @@
         </div>
       </div>
 
-      <div id="mobileCartBar" onclick="App.openCheckoutModal()" class="hidden lg:hidden fixed bottom-3 left-1/2 -translate-x-1/2 w-[calc(100%-1.5rem)] max-w-lg z-40 bg-[#140a05]/95 border-2 border-amber-400 rounded-2xl px-4 py-3 shadow-2xl flex items-center justify-between gap-3 cursor-pointer">
-        <div class="flex items-center gap-3">
-          <span id="mobileCartBadge" class="w-9 h-9 rounded-xl bg-amber-400 text-[#180e09] font-black flex items-center justify-center text-sm">0</span>
+      <div id="mobileCartBar" onclick="if (App.cart.length > 0) App.openCheckoutModal()" class="hidden fixed bottom-0 left-0 right-0 z-40 bg-[#140a05]/95 backdrop-blur border-t border-amber-500/40 px-4 py-3 shadow-2xl">
+        <div class="max-w-7xl mx-auto flex items-center justify-between gap-3">
           <div>
-            <div class="text-sm font-black text-amber-300">Ver Carrinho • <span id="mobileCartTotal">R$ 0,00</span></div>
-            <div class="text-[11px] text-[#dec7b4]">Toque para revisar e pagar</div>
+            <div id="mobileCartSubtitle" class="text-[11px] font-bold text-[#dec7b4]">Seu pedido está vazio</div>
+            <div id="mobileCartTotal" class="text-xl font-black text-amber-300 leading-tight">R$ 0,00</div>
           </div>
+          <button type="button" id="mobileCartBtn" disabled class="btn-gold px-5 py-2.5 rounded-2xl text-xs uppercase tracking-wide inline-flex items-center gap-2">
+            <span>Ver pedido</span>
+            <span id="mobileCartBadge" class="hidden w-5 h-5 rounded-full bg-[#180e09] text-amber-300 text-[10px] font-black flex items-center justify-center">0</span>
+          </button>
         </div>
-        <span class="btn-gold px-3.5 py-2 rounded-xl text-xs uppercase">Pagar</span>
       </div>
     </section>
 
@@ -1008,15 +1019,29 @@ create policy "product_images_public_update" on storage.objects
       renderCatalog() {
         const grid = document.getElementById('catalogGrid');
         const tabs = document.getElementById('categoryTabs');
+        const catTitle = document.getElementById('catalogCategoryTitle');
+        const catCount = document.getElementById('catalogCategoryCount');
         if (!grid || !tabs) return;
 
         const q = (document.getElementById('totemSearch')?.value || '').trim().toLowerCase();
         const cats = ['Todos', ...new Set(this.state.products.map((p) => p.category || 'Outros'))];
         if (!cats.includes(this.selectedCategory)) this.selectedCategory = 'Todos';
 
+        const catEmojiMap = { Todos: '🍽️', Lanches: '🍔', Bebidas: '🥤', Bomboniere: '🍫', Combos: '🍟' };
         tabs.innerHTML = cats.map((c) => {
           const active = c === this.selectedCategory;
-          return `<button type="button" onclick="App.selectCategory('${this.esc(c)}')" class="px-3.5 py-1.5 rounded-full text-xs font-extrabold whitespace-nowrap ${active ? 'bg-amber-400 text-[#180e09]' : 'bg-white/10 text-[#dec7b4]'}">${this.esc(c)}</button>`;
+          const sample = c === 'Todos'
+            ? (this.state.products.find((p) => p.active && p.stock > 0 && p.image) || this.state.products[0])
+            : (this.state.products.find((p) => p.category === c && p.image) || this.state.products.find((p) => p.category === c));
+          const thumbHtml = sample && sample.image
+            ? `<img src="${this.esc(sample.image)}" alt="${this.esc(c)}" class="w-14 h-14 sm:w-16 sm:h-16 aspect-square object-cover rounded-xl mx-auto" />`
+            : `<div class="w-14 h-14 sm:w-16 sm:h-16 aspect-square rounded-xl bg-black/45 flex items-center justify-center text-2xl mx-auto">${(sample && sample.emoji) || catEmojiMap[c] || '🍽️'}</div>`;
+          return `
+            <button type="button" onclick="App.selectCategory('${this.esc(c)}')" class="w-full p-1.5 rounded-2xl border text-center transition ${active ? 'bg-amber-500/20 border-amber-400 shadow-lg' : 'bg-black/25 border-white/10 hover:border-amber-500/40'}">
+              ${thumbHtml}
+              <div class="text-[11px] leading-tight mt-1.5 truncate ${active ? 'font-black text-amber-300' : 'font-bold text-[#dec7b4]'}">${this.esc(c)}</div>
+            </button>
+          `;
         }).join('');
 
         const items = this.state.products.filter((p) => {
@@ -1026,22 +1051,30 @@ create policy "product_images_public_update" on storage.objects
           return true;
         });
 
-        grid.innerHTML = items.map((p) => `
-          <div class="panel-wood rounded-2xl p-4 flex flex-col justify-between gap-3">
-            <div>
-              <div class="flex items-start justify-between gap-2">
-                ${this.renderProductThumb(p, 'w-16 h-16', 'rounded-2xl', 'text-3xl')}
-                <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-black/40 text-amber-200">${p.stock} disp.</span>
+        if (catTitle) catTitle.textContent = this.selectedCategory;
+        if (catCount) catCount.textContent = `${items.length} ${items.length === 1 ? 'opção' : 'opções'}`;
+
+        grid.innerHTML = items.map((p) => {
+          const mediaHtml = p.image
+            ? `<img src="${this.esc(p.image)}" alt="${this.esc(p.name)}" class="w-full h-full aspect-square object-cover" />`
+            : `<div class="w-full h-full aspect-square flex items-center justify-center text-5xl bg-black/45">${p.emoji || '🍽️'}</div>`;
+          return `
+            <div class="panel-wood rounded-2xl p-2.5 flex flex-col justify-between gap-2.5">
+              <div>
+                <div class="relative w-full aspect-square rounded-2xl overflow-hidden bg-black/50 border border-amber-500/20">
+                  ${mediaHtml}
+                  <span class="absolute top-2 right-2 text-[10px] font-bold px-2 py-0.5 rounded-full bg-black/75 border border-amber-400/35 text-amber-200">${p.stock} disp.</span>
+                </div>
+                <div class="font-extrabold text-sm text-white mt-2.5 leading-tight line-clamp-2">${this.esc(p.name)}</div>
+                <div class="text-[11px] text-[#dec7b4] mt-0.5 truncate">${this.esc(p.category || 'Geral')}</div>
               </div>
-              <div class="font-extrabold text-sm text-white mt-2">${this.esc(p.name)}</div>
-              <div class="text-xs text-[#dec7b4]">${this.esc(p.category || 'Geral')}</div>
+              <div class="flex items-center justify-between gap-2 pt-1">
+                <span class="text-base font-black text-amber-300">${this.money(p.price)}</span>
+                <button type="button" onclick="App.addToCart(${p.id})" title="Adicionar ao pedido" class="btn-gold w-10 h-10 rounded-full text-xl font-black flex items-center justify-center shrink-0">+</button>
+              </div>
             </div>
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-base font-black text-amber-300">${this.money(p.price)}</span>
-              <button type="button" onclick="App.addToCart(${p.id})" class="btn-gold px-3.5 py-2 rounded-xl text-xs uppercase">+ Adicionar</button>
-            </div>
-          </div>
-        `).join('') || '<div class="col-span-full panel-wood rounded-2xl p-6 text-center text-sm text-[#dec7b4]">Nenhum item disponível.</div>';
+          `;
+        }).join('') || '<div class="col-span-full panel-wood rounded-2xl p-6 text-center text-sm text-[#dec7b4]">Nenhum item disponível.</div>';
       },
 
       selectCategory(cat) {
@@ -1113,11 +1146,18 @@ create policy "product_images_public_update" on storage.objects
         const isTotemVisible = !document.getElementById('modeTotem')?.classList.contains('hidden');
         const isCatalogVisible = !document.getElementById('totemCatalogScreen')?.classList.contains('hidden');
         if (mobBar) {
-          mobBar.classList.toggle('hidden', !(qty > 0 && isTotemVisible && isCatalogVisible));
+          mobBar.classList.toggle('hidden', !(isTotemVisible && isCatalogVisible));
+          const mSub = document.getElementById('mobileCartSubtitle');
           const mBadge = document.getElementById('mobileCartBadge');
           const mTotal = document.getElementById('mobileCartTotal');
-          if (mBadge) mBadge.textContent = String(qty);
+          const mBtn = document.getElementById('mobileCartBtn');
+          if (mSub) mSub.textContent = qty === 0 ? 'Seu pedido está vazio' : `${qty} ${qty === 1 ? 'item adicionado' : 'itens adicionados'}`;
           if (mTotal) mTotal.textContent = this.money(total);
+          if (mBtn) mBtn.disabled = qty === 0;
+          if (mBadge) {
+            mBadge.textContent = String(qty);
+            mBadge.classList.toggle('hidden', qty === 0);
+          }
         }
 
         const upsellBox = document.getElementById('upsellBox');
