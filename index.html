@@ -167,7 +167,7 @@
           👨‍🍳 Cozinha / KDS <span id="badgeKitchenCount" class="px-1.5 py-0.5 rounded-full bg-red-600 text-white text-[10px] font-black">0</span>
         </button>
         <button type="button" id="navBtnStock" onclick="App.switchMode('stock')" class="mode-btn px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap text-[#dec7b4] hover:text-white">📦 Estoque &amp; Gestão</button>
-        <button type="button" id="navBtnHardware" onclick="App.switchMode('hardware')" class="mode-btn px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap text-[#dec7b4] hover:text-white">⚙️ Hardware &amp; Nuvem</button>
+        <button type="button" id="navBtnHardware" onclick="App.switchMode('hardware')" class="hidden mode-btn px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap text-[#dec7b4] hover:text-white">⚙️ Hardware &amp; Nuvem</button>
         <button type="button" onclick="App.openTrackingWindow()" class="px-3 py-1.5 rounded-full text-xs font-extrabold whitespace-nowrap bg-emerald-600/30 hover:bg-emerald-600/50 border border-emerald-400/50 text-emerald-200">📺 Tela de Pedidos ↗</button>
       </nav>
 
@@ -734,6 +734,7 @@ create policy "product_images_public_update" on storage.objects
         ]
       },
       loggedAdmin: null,
+      loggedAdminIsMaster: false,
       cart: [],
       diningMode: 'COMER_AQUI',
       selectedCategory: 'Todos',
@@ -938,7 +939,9 @@ create policy "product_images_public_update" on storage.objects
           this.brandTaps = 0;
           this.ensureAdminsList();
           if (this.staffUnlocked) {
-            this.switchMode('hardware');
+            if (this.loggedAdminIsMaster) {
+              this.switchMode('hardware');
+            }
             return;
           }
           document.getElementById('loginAdminUser').value = '';
@@ -961,6 +964,7 @@ create policy "product_images_public_update" on storage.objects
           return;
         }
         this.loggedAdmin = found.user;
+        this.loggedAdminIsMaster = !!found.master;
         this.closeModal('modalAdminLogin');
         this.unlockStaff('kitchen');
         this.renderAdmins();
@@ -970,6 +974,7 @@ create policy "product_images_public_update" on storage.objects
       lockStaff() {
         this.staffUnlocked = false;
         this.loggedAdmin = null;
+        this.loggedAdminIsMaster = false;
         document.getElementById('staffNav')?.classList.add('hidden');
         document.getElementById('staffActions')?.classList.add('hidden');
         document.getElementById('hdrKioskMeta')?.classList.remove('hidden');
@@ -981,6 +986,7 @@ create policy "product_images_public_update" on storage.objects
 
       addAdminUser(ev) {
         ev.preventDefault();
+        if (!this.isMasterAdmin()) return this.toast('Apenas o Admin Master pode cadastrar usuários.', 'error');
         this.ensureAdminsList();
         const user = (document.getElementById('newAdminUser')?.value || '').trim();
         const pass = (document.getElementById('newAdminPass')?.value || '');
@@ -999,6 +1005,7 @@ create policy "product_images_public_update" on storage.objects
 
       changeAdminPassword(ev) {
         ev.preventDefault();
+        if (!this.isMasterAdmin()) return this.toast('Apenas o Admin Master pode alterar senhas.', 'error');
         this.ensureAdminsList();
         const user = (document.getElementById('chgPassUser')?.value || '').trim();
         const newPass = (document.getElementById('chgPassNew')?.value || '');
@@ -1015,6 +1022,7 @@ create policy "product_images_public_update" on storage.objects
       },
 
       removeAdminUser(user) {
+        if (!this.isMasterAdmin()) return this.toast('Apenas o Admin Master pode remover usuários.', 'error');
         this.ensureAdminsList();
         const admin = this.state.admins.find((a) => a.user === user);
         if (!admin || admin.master) return;
@@ -1055,8 +1063,24 @@ create policy "product_images_public_update" on storage.objects
         this.switchMode(mode);
       },
 
+      isMasterAdmin() {
+        return !!this.loggedAdminIsMaster;
+      },
+
+      updateHardwareVisibility() {
+        const btnHw = document.getElementById('navBtnHardware');
+        if (btnHw) {
+          btnHw.classList.toggle('hidden', !this.isMasterAdmin());
+        }
+      },
+
       switchMode(mode) {
         if (!this.staffUnlocked && mode !== 'totem') mode = 'totem';
+        if (mode === 'hardware' && !this.isMasterAdmin()) {
+          this.toast('Acesso permitido apenas para o Admin Master.', 'error');
+          mode = 'kitchen';
+        }
+        this.updateHardwareVisibility();
         ['totem', 'kitchen', 'stock', 'hardware'].forEach((m) => {
           document.getElementById('mode' + m.charAt(0).toUpperCase() + m.slice(1)).classList.toggle('hidden', m !== mode);
           const btn = document.getElementById('navBtn' + m.charAt(0).toUpperCase() + m.slice(1));
@@ -1971,6 +1995,7 @@ create policy "product_images_public_update" on storage.objects
       },
 
       openResetConfirmModal() {
+        if (!this.isMasterAdmin()) return this.toast('Apenas o Admin Master pode resetar o sistema.', 'error');
         document.getElementById('modalConfirmReset')?.classList.remove('hidden');
       },
 
