@@ -353,6 +353,7 @@
             <button type="button" onclick="App.setStockFilter('out')" id="stkFilterOut" class="px-3 py-1 rounded-full text-xs font-bold bg-white/10 text-[#dec7b4]">Esgotados</button>
           </div>
         </div>
+        <input type="file" id="editProdImageInput" accept="image/*" onchange="App.handleEditProductImageChange(event)" class="hidden" />
         <div id="stockManagementList" class="space-y-2.5"></div>
       </div>
     </section>
@@ -481,15 +482,37 @@
   </div>
 
   <div id="modalNewProduct" class="hidden fixed inset-0 z-[220] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="panel-wood rounded-3xl w-full max-w-md p-5">
+    <div class="panel-wood rounded-3xl w-full max-w-md p-5 max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between mb-3">
         <h3 class="font-display text-xl text-amber-300">➕ Novo Item no Estoque</h3>
         <button type="button" onclick="App.closeModal('modalNewProduct')" class="px-3 py-1 rounded-xl bg-white/10 text-xs font-bold">✕</button>
       </div>
       <form onsubmit="App.saveNewProduct(event)" class="space-y-3">
         <div>
+          <label class="text-xs font-bold text-amber-200 block mb-1.5">Foto do Produto (formato quadrado)</label>
+          <div class="flex items-center gap-3.5 bg-black/40 border border-amber-500/25 rounded-2xl p-3">
+            <div id="newProdImagePreview" class="w-20 h-20 aspect-square shrink-0 rounded-2xl bg-black/60 border-2 border-dashed border-amber-400/50 flex items-center justify-center overflow-hidden text-4xl">
+              🧀
+            </div>
+            <div class="flex-1 space-y-1.5">
+              <input type="file" id="newProdImageInput" accept="image/*" onchange="App.handleProductImageChange(event)" class="hidden" />
+              <div class="flex flex-wrap gap-1.5">
+                <button type="button" onclick="document.getElementById('newProdImageInput').click()" class="px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-xs font-bold text-amber-200">
+                  📷 Enviar Foto
+                </button>
+                <button type="button" id="btnRemoveNewProdImg" onclick="App.clearNewProductImage()" class="hidden px-2.5 py-1.5 rounded-xl bg-red-600/25 hover:bg-red-600/40 border border-red-400/40 text-xs font-bold text-red-200">
+                  Remover
+                </button>
+              </div>
+              <p class="text-[10px] text-[#dec7b4] leading-snug">
+                A imagem é recortada automaticamente em formato quadrado (1:1) e otimizada para sincronização rápida.
+              </p>
+            </div>
+          </div>
+        </div>
+        <div>
           <label class="text-xs font-bold text-amber-200 block mb-1">Nome</label>
-          <input type="text" id="newProdName" required placeholder="Ex: Pão de Queijo Recheado" class="w-full px-3 py-2.5 rounded-xl bg-black/50 border border-amber-500/30 text-sm text-white" />
+          <input type="text" id="newProdName" required placeholder="Ex: Coca-Cola Lata 350ml" class="w-full px-3 py-2.5 rounded-xl bg-black/50 border border-amber-500/30 text-sm text-white" />
         </div>
         <div class="grid grid-cols-2 gap-2">
           <div>
@@ -502,8 +525,8 @@
             </select>
           </div>
           <div>
-            <label class="text-xs font-bold text-amber-200 block mb-1">Emoji</label>
-            <input type="text" id="newProdEmoji" value="🧀" class="w-full px-3 py-2.5 rounded-xl bg-black/50 border border-amber-500/30 text-sm text-white text-center" />
+            <label class="text-xs font-bold text-amber-200 block mb-1">Emoji (se sem foto)</label>
+            <input type="text" id="newProdEmoji" value="🧀" oninput="App.updateNewProductPreview()" class="w-full px-3 py-2.5 rounded-xl bg-black/50 border border-amber-500/30 text-sm text-white text-center" />
           </div>
         </div>
         <div class="grid grid-cols-2 gap-2">
@@ -532,12 +555,12 @@
     };
 
     const SEED_PRODUCTS = [
-      { id: 1, name: 'Coxinha de Frango', category: 'Lanches', emoji: '🍗', price: 7.50, stock: 18, active: true },
-      { id: 2, name: 'Empada de Palmito', category: 'Lanches', emoji: '🥧', price: 8.00, stock: 12, active: true },
-      { id: 3, name: 'Coca-Cola Lata 350ml', category: 'Bebidas', emoji: '🥤', price: 6.00, stock: 24, active: true },
-      { id: 4, name: 'Suco Natural 300ml', category: 'Bebidas', emoji: '🧃', price: 6.50, stock: 10, active: true },
-      { id: 5, name: 'KitKat Ao Leite', category: 'Bomboniere', emoji: '🍫', price: 4.50, stock: 20, active: true },
-      { id: 6, name: 'Combo Executivo Meyer', category: 'Combos', emoji: '🍔', price: 16.50, stock: 14, active: true }
+      { id: 1, name: 'Coxinha de Frango', category: 'Lanches', emoji: '🍗', image: null, price: 7.50, stock: 18, active: true },
+      { id: 2, name: 'Empada de Palmito', category: 'Lanches', emoji: '🥧', image: null, price: 8.00, stock: 12, active: true },
+      { id: 3, name: 'Coca-Cola Lata 350ml', category: 'Bebidas', emoji: '🥤', image: null, price: 6.00, stock: 24, active: true },
+      { id: 4, name: 'Suco Natural 300ml', category: 'Bebidas', emoji: '🧃', image: null, price: 6.50, stock: 10, active: true },
+      { id: 5, name: 'KitKat Ao Leite', category: 'Bomboniere', emoji: '🍫', image: null, price: 4.50, stock: 20, active: true },
+      { id: 6, name: 'Combo Executivo Meyer', category: 'Combos', emoji: '🍔', image: null, price: 16.50, stock: 14, active: true }
     ];
 
     const SUPABASE_SCHEMA_SQL = `-- Execute este script no SQL Editor do Supabase (projeto kymnabgywxzdkfsqpjuu)
@@ -557,7 +580,24 @@ begin
   ) then
     alter publication supabase_realtime add table public.meyer_state;
   end if;
-end $$;`;
+end $$;
+
+-- Bucket público no Supabase Storage para fotos quadradas dos produtos
+insert into storage.buckets (id, name, public)
+values ('product-images', 'product-images', true)
+on conflict (id) do nothing;
+
+drop policy if exists "product_images_public_read" on storage.objects;
+create policy "product_images_public_read" on storage.objects
+  for select using (bucket_id = 'product-images');
+
+drop policy if exists "product_images_public_insert" on storage.objects;
+create policy "product_images_public_insert" on storage.objects
+  for insert with check (bucket_id = 'product-images');
+
+drop policy if exists "product_images_public_update" on storage.objects;
+create policy "product_images_public_update" on storage.objects
+  for update using (bucket_id = 'product-images');`;
 
     const App = {
       state: {
@@ -575,6 +615,8 @@ end $$;`;
       stockFilter: 'all',
       paymentMethod: 'CREDIT',
       lastReceiptOrder: null,
+      pendingProductImage: null,
+      editingImageProductId: null,
       brandTaps: 0,
       staffUnlocked: false,
       tvSound: true,
@@ -620,6 +662,140 @@ end $$;`;
         if (q) return q;
         const hash = (window.location.hash || '').replace(/^#/, '').toLowerCase();
         return hash;
+      },
+
+      renderProductThumb(item, sizeClass = 'w-12 h-12', roundedClass = 'rounded-xl', textClass = 'text-2xl') {
+        if (item && item.image) {
+          return `<img src="${this.esc(item.image)}" alt="${this.esc(item.name || 'Produto')}" class="${sizeClass} aspect-square shrink-0 object-cover ${roundedClass} border border-amber-400/35 bg-black/40" />`;
+        }
+        const emoji = (item && item.emoji) ? item.emoji : '🍽️';
+        return `<div class="${sizeClass} aspect-square shrink-0 ${roundedClass} bg-black/40 border border-amber-500/20 flex items-center justify-center ${textClass}">${emoji}</div>`;
+      },
+
+      compressSquareImage(file, size = 240, quality = 0.82) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onerror = () => reject(new Error('Falha ao ler arquivo de imagem.'));
+          reader.onload = (e) => {
+            const img = new Image();
+            img.onerror = () => reject(new Error('Formato de imagem inválido.'));
+            img.onload = () => {
+              const canvas = document.createElement('canvas');
+              canvas.width = size;
+              canvas.height = size;
+              const ctx = canvas.getContext('2d');
+              ctx.fillStyle = '#1b0f09';
+              ctx.fillRect(0, 0, size, size);
+
+              const minSide = Math.min(img.width, img.height);
+              const sx = (img.width - minSide) / 2;
+              const sy = (img.height - minSide) / 2;
+              ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+              resolve(canvas.toDataURL('image/jpeg', quality));
+            };
+            img.src = e.target.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      },
+
+      dataUrlToBlob(dataUrl) {
+        const parts = dataUrl.split(',');
+        const mime = (parts[0].match(/:(.*?);/) || [])[1] || 'image/jpeg';
+        const bin = atob(parts[1]);
+        const arr = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+        return new Blob([arr], { type: mime });
+      },
+
+      async uploadProductImageToSupabase(dataUrl, productId = Date.now()) {
+        if (!this.supabaseClient || !dataUrl || !dataUrl.startsWith('data:image/')) {
+          return { url: dataUrl, storage: 'inline' };
+        }
+        try {
+          const blob = this.dataUrlToBlob(dataUrl);
+          const filePath = `prod_${productId}_${Date.now()}.jpg`;
+          const { error: uploadErr } = await this.supabaseClient.storage
+            .from('product-images')
+            .upload(filePath, blob, { contentType: 'image/jpeg', upsert: true });
+          if (uploadErr) throw uploadErr;
+          const { data } = this.supabaseClient.storage
+            .from('product-images')
+            .getPublicUrl(filePath);
+          if (data?.publicUrl) {
+            return { url: data.publicUrl, storage: 'bucket' };
+          }
+          return { url: dataUrl, storage: 'inline' };
+        } catch (err) {
+          console.warn('Fallback para Base64 (bucket product-images indisponível):', err?.message || err);
+          return { url: dataUrl, storage: 'inline' };
+        }
+      },
+
+      async handleProductImageChange(ev) {
+        const file = ev.target.files?.[0];
+        if (!file) return;
+        try {
+          const dataUrl = await this.compressSquareImage(file, 240, 0.82);
+          this.pendingProductImage = dataUrl;
+          this.updateNewProductPreview();
+        } catch (err) {
+          this.toast(err.message || 'Erro ao processar imagem.', 'error');
+        }
+      },
+
+      clearNewProductImage() {
+        this.pendingProductImage = null;
+        const inp = document.getElementById('newProdImageInput');
+        if (inp) inp.value = '';
+        this.updateNewProductPreview();
+      },
+
+      updateNewProductPreview() {
+        const preview = document.getElementById('newProdImagePreview');
+        const removeBtn = document.getElementById('btnRemoveNewProdImg');
+        if (!preview) return;
+        if (this.pendingProductImage) {
+          preview.innerHTML = `<img src="${this.pendingProductImage}" alt="Prévia do produto" class="w-full h-full aspect-square object-cover" />`;
+          preview.classList.remove('border-dashed');
+          preview.classList.add('border-solid', 'border-amber-400');
+          if (removeBtn) removeBtn.classList.remove('hidden');
+        } else {
+          const emoji = (document.getElementById('newProdEmoji')?.value || '').trim() || '🧀';
+          preview.textContent = emoji;
+          preview.classList.add('border-dashed');
+          preview.classList.remove('border-solid', 'border-amber-400');
+          if (removeBtn) removeBtn.classList.add('hidden');
+        }
+      },
+
+      triggerEditProductImage(productId) {
+        this.editingImageProductId = productId;
+        const inp = document.getElementById('editProdImageInput');
+        if (inp) {
+          inp.value = '';
+          inp.click();
+        }
+      },
+
+      async handleEditProductImageChange(ev) {
+        const file = ev.target.files?.[0];
+        const prodId = this.editingImageProductId;
+        this.editingImageProductId = null;
+        if (!file || !prodId) return;
+        try {
+          const dataUrl = await this.compressSquareImage(file, 240, 0.82);
+          const prod = this.state.products.find((p) => p.id === prodId);
+          if (!prod) return;
+          const uploaded = await this.uploadProductImageToSupabase(dataUrl, prod.id);
+          prod.image = uploaded.url;
+          this.saveState(true);
+          this.renderAll();
+          const where = uploaded.storage === 'bucket' ? ' (Supabase Storage)' : ' (sincronizada via nuvem/local)';
+          this.toast(`Foto atualizada para ${prod.name}${where}!`, 'success');
+        } catch (err) {
+          this.toast(err.message || 'Erro ao atualizar imagem.', 'error');
+        }
       },
 
       handleBrandTap() {
@@ -856,7 +1032,7 @@ end $$;`;
           <div class="panel-wood rounded-2xl p-4 flex flex-col justify-between gap-3">
             <div>
               <div class="flex items-start justify-between gap-2">
-                <span class="text-3xl">${p.emoji || '🍽️'}</span>
+                ${this.renderProductThumb(p, 'w-16 h-16', 'rounded-2xl', 'text-3xl')}
                 <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-black/40 text-amber-200">${p.stock} disp.</span>
               </div>
               <div class="font-extrabold text-sm text-white mt-2">${this.esc(p.name)}</div>
@@ -884,7 +1060,7 @@ end $$;`;
           return this.toast('Estoque máximo atingido para este item.', 'error');
         }
         if (existing) existing.qty += 1;
-        else this.cart.push({ id: prod.id, name: prod.name, emoji: prod.emoji, price: prod.price, qty: 1 });
+        else this.cart.push({ id: prod.id, name: prod.name, emoji: prod.emoji, image: prod.image || null, price: prod.price, qty: 1 });
         this.renderCart();
       },
 
@@ -917,11 +1093,14 @@ end $$;`;
 
         box.innerHTML = this.cart.map((i) => `
           <div class="bg-black/35 border border-white/10 rounded-xl p-2.5 flex items-center justify-between gap-2 text-xs">
-            <div class="min-w-0">
-              <div class="font-bold text-white truncate">${i.emoji || '🍽️'} ${this.esc(i.name)}</div>
-              <div class="text-[#dec7b4]">${this.money(i.price * i.qty)}</div>
+            <div class="flex items-center gap-2 min-w-0">
+              ${this.renderProductThumb(i, 'w-9 h-9', 'rounded-lg', 'text-lg')}
+              <div class="min-w-0">
+                <div class="font-bold text-white truncate">${this.esc(i.name)}</div>
+                <div class="text-[#dec7b4]">${this.money(i.price * i.qty)}</div>
+              </div>
             </div>
-            <div class="flex items-center gap-1">
+            <div class="flex items-center gap-1 shrink-0">
               <button type="button" onclick="App.updateCartQty(${i.id}, -1)" class="w-6 h-6 rounded bg-white/10 font-black">-</button>
               <span class="px-1.5 font-extrabold">${i.qty}</span>
               <button type="button" onclick="App.updateCartQty(${i.id}, 1)" class="w-6 h-6 rounded bg-white/10 font-black">+</button>
@@ -949,7 +1128,10 @@ end $$;`;
           const drinks = this.state.products.filter((p) => p.active && p.stock > 0 && p.category === 'Bebidas').slice(0, 3);
           upsellBox.classList.toggle('hidden', drinks.length === 0);
           upsellBtns.innerHTML = drinks.map((d) => `
-            <button type="button" onclick="App.addToCart(${d.id})" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 text-[11px] font-bold text-amber-200">+ ${d.emoji} ${this.esc(d.name)} (${this.money(d.price)})</button>
+            <button type="button" onclick="App.addToCart(${d.id})" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 text-[11px] font-bold text-amber-200">
+              ${d.image ? `<img src="${this.esc(d.image)}" alt="${this.esc(d.name)}" class="w-4 h-4 aspect-square object-cover rounded" />` : `<span>${d.emoji || '🥤'}</span>`}
+              <span>+ ${this.esc(d.name)} (${this.money(d.price)})</span>
+            </button>
           `).join('');
         }
       },
@@ -1020,7 +1202,24 @@ end $$;`;
         const price = Math.max(0.5, parseFloat(document.getElementById('newProdPrice').value) || 5);
         const stock = Math.max(0, parseInt(document.getElementById('newProdStock').value, 10) || 0);
         if (!name) return;
-        this.state.products.push({ id: Date.now(), name, category, emoji, price, stock, active: stock > 0 });
+        const newId = Date.now();
+        let finalImage = this.pendingProductImage || null;
+        let storageMode = 'none';
+        if (finalImage) {
+          const uploaded = await this.uploadProductImageToSupabase(finalImage, newId);
+          finalImage = uploaded.url;
+          storageMode = uploaded.storage;
+        }
+        this.state.products.push({
+          id: newId,
+          name,
+          category,
+          emoji,
+          image: finalImage,
+          price,
+          stock,
+          active: stock > 0
+        });
         localStorage.setItem(STORAGE_KEY, JSON.stringify(this.state));
         if (this.channel && !this.isRemoteApplying) {
           this.channel.postMessage({ type: 'STATE_SYNC', state: this.state });
@@ -1028,9 +1227,11 @@ end $$;`;
         const sync = await this.pushSupabaseState();
         this.closeModal('modalNewProduct');
         ev.target.reset();
+        this.clearNewProductImage();
         this.renderAll();
         if (sync.ok) {
-          this.toast('Item salvo direto no Supabase e sincronizado!', 'success');
+          const extra = storageMode === 'bucket' ? ' (foto no Supabase Storage)' : '';
+          this.toast(`Item salvo direto no Supabase e sincronizado!${extra}`, 'success');
         } else {
           this.toast('Item salvo localmente (Supabase offline ou sem permissão).', 'error');
         }
@@ -1159,7 +1360,7 @@ end $$;`;
 
       simulateIncomingOrder() {
         const sample = this.state.products.find((p) => p.active && p.stock > 0) || SEED_PRODUCTS[0];
-        this.cart = [{ id: sample.id, name: sample.name, emoji: sample.emoji, price: sample.price, qty: 1 }];
+        this.cart = [{ id: sample.id, name: sample.name, emoji: sample.emoji, image: sample.image || null, price: sample.price, qty: 1 }];
         this.paymentMethod = 'PIX';
         this.confirmPaymentAndPrint();
         this.closeModal('modalReceipt');
@@ -1178,8 +1379,13 @@ end $$;`;
               <span class="text-[11px] font-extrabold px-2.5 py-1 rounded-full ${o.status === 'READY' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-200'}">${o.status === 'READY' ? 'PRONTO' : 'EM PREPARO'}</span>
             </div>
             <div class="text-xs text-[#dec7b4]">${o.diningMode === 'COMER_AQUI' ? '🍽️ Comer na Cantina' : '🛍️ Retirar no Balcão'}</div>
-            <div class="space-y-1 text-xs">
-              ${o.items.map((i) => `<div>${i.qty}x ${i.emoji} ${this.esc(i.name)}</div>`).join('')}
+            <div class="space-y-1.5 text-xs">
+              ${o.items.map((i) => `
+                <div class="flex items-center gap-2">
+                  ${this.renderProductThumb(i, 'w-7 h-7', 'rounded-md', 'text-sm')}
+                  <span><strong>${i.qty}x</strong> ${this.esc(i.name)}</span>
+                </div>
+              `).join('')}
             </div>
             <div class="flex gap-2">
               <button type="button" onclick="App.focusOrderReceipt(${o.id})" class="px-3 py-2 rounded-xl bg-white/10 text-xs font-bold">🖨️</button>
@@ -1343,6 +1549,7 @@ end $$;`;
       },
 
       openNewProductModal() {
+        this.clearNewProductImage();
         document.getElementById('modalNewProduct').classList.remove('hidden');
       },
 
@@ -1356,11 +1563,18 @@ end $$;`;
 
         document.getElementById('stockManagementList').innerHTML = list.map((p) => `
           <div class="bg-black/35 border border-white/10 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <div class="font-extrabold text-sm text-white">${p.emoji} ${this.esc(p.name)}</div>
-              <div class="text-xs text-[#dec7b4]">${this.esc(p.category)} • ${this.money(p.price)} • Estoque: <strong class="text-amber-300">${p.stock}</strong></div>
+            <div class="flex items-center gap-3 min-w-0">
+              <button type="button" onclick="App.triggerEditProductImage(${p.id})" title="Clique para enviar ou trocar a foto" class="relative group shrink-0">
+                ${this.renderProductThumb(p, 'w-14 h-14', 'rounded-xl', 'text-2xl')}
+                <span class="absolute inset-0 rounded-xl bg-black/55 opacity-0 group-hover:opacity-100 flex items-center justify-center text-xs transition">📷</span>
+              </button>
+              <div class="min-w-0">
+                <div class="font-extrabold text-sm text-white truncate">${this.esc(p.name)}</div>
+                <div class="text-xs text-[#dec7b4]">${this.esc(p.category)} • ${this.money(p.price)} • Estoque: <strong class="text-amber-300">${p.stock}</strong></div>
+              </div>
             </div>
             <div class="flex items-center gap-1.5">
+              <button type="button" onclick="App.triggerEditProductImage(${p.id})" title="Enviar/Alterar foto" class="px-2.5 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 text-xs font-bold text-amber-200">📷</button>
               <button type="button" onclick="App.adjustStock(${p.id}, -1)" class="px-2.5 py-1.5 rounded-xl bg-white/10 font-black">-1</button>
               <button type="button" onclick="App.adjustStock(${p.id}, 5)" class="px-2.5 py-1.5 rounded-xl bg-white/10 font-black">+5</button>
               <button type="button" onclick="App.toggleProductActive(${p.id})" class="px-3 py-1.5 rounded-xl text-xs font-extrabold ${p.active ? 'bg-emerald-600/30 text-emerald-200' : 'bg-red-600/30 text-red-200'}">${p.active ? 'Ativo' : 'Inativo'}</button>
