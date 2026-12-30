@@ -1,0 +1,21 @@
+{
+  "name": "Cantina da Meyer — Autoatendimento",
+  "short_name": "Cantina Meyer",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#170d08",
+  "theme_color": "#170d08",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "logo-mk.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "logo-mk.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
