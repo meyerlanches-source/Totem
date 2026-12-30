@@ -484,29 +484,25 @@
   <div id="modalNewProduct" class="hidden fixed inset-0 z-[220] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="panel-wood rounded-3xl w-full max-w-md p-5 max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between mb-3">
-        <h3 class="font-display text-xl text-amber-300">➕ Novo Item no Estoque</h3>
+        <h3 id="modalProductTitle" class="font-display text-xl text-amber-300">➕ Novo Item no Estoque</h3>
         <button type="button" onclick="App.closeModal('modalNewProduct')" class="px-3 py-1 rounded-xl bg-white/10 text-xs font-bold">✕</button>
       </div>
-      <form onsubmit="App.saveNewProduct(event)" class="space-y-3">
+      <form id="formProduct" onsubmit="App.saveNewProduct(event)" class="space-y-3">
         <div>
-          <label class="text-xs font-bold text-amber-200 block mb-1.5">Foto do Produto (formato quadrado)</label>
+          <label class="text-xs font-bold text-amber-200 block mb-1.5">Foto do Produto (clique na imagem)</label>
           <div class="flex items-center gap-3.5 bg-black/40 border border-amber-500/25 rounded-2xl p-3">
-            <div id="newProdImagePreview" class="w-20 h-20 aspect-square shrink-0 rounded-2xl bg-black/60 border-2 border-dashed border-amber-400/50 flex items-center justify-center overflow-hidden text-4xl">
-              🧀
-            </div>
+            <input type="file" id="newProdImageInput" accept="image/*" onchange="App.handleProductImageChange(event)" class="hidden" />
+            <button type="button" onclick="document.getElementById('newProdImageInput').click()" title="Clique para escolher a foto" class="relative group w-20 h-20 aspect-square shrink-0 rounded-2xl bg-black/60 border-2 border-dashed border-amber-400/50 flex items-center justify-center overflow-hidden text-4xl">
+              <div id="newProdImagePreview" class="w-full h-full flex items-center justify-center">🧀</div>
+              <span class="absolute inset-0 bg-black/55 opacity-0 group-hover:opacity-100 flex items-center justify-center text-lg transition">📷</span>
+            </button>
             <div class="flex-1 space-y-1.5">
-              <input type="file" id="newProdImageInput" accept="image/*" onchange="App.handleProductImageChange(event)" class="hidden" />
-              <div class="flex flex-wrap gap-1.5">
-                <button type="button" onclick="document.getElementById('newProdImageInput').click()" class="px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-xs font-bold text-amber-200">
-                  📷 Enviar Foto
-                </button>
-                <button type="button" id="btnRemoveNewProdImg" onclick="App.clearNewProductImage()" class="hidden px-2.5 py-1.5 rounded-xl bg-red-600/25 hover:bg-red-600/40 border border-red-400/40 text-xs font-bold text-red-200">
-                  Remover
-                </button>
-              </div>
-              <p class="text-[10px] text-[#dec7b4] leading-snug">
-                A imagem é recortada automaticamente em formato quadrado (1:1) e otimizada para sincronização rápida.
+              <p class="text-[11px] text-[#dec7b4] leading-snug">
+                Clique na imagem ao lado para enviar ou trocar a foto (recorte quadrado 1:1 automático).
               </p>
+              <button type="button" id="btnRemoveNewProdImg" onclick="App.clearNewProductImage()" class="hidden px-2.5 py-1 rounded-xl bg-red-600/25 hover:bg-red-600/40 border border-red-400/40 text-[11px] font-bold text-red-200">
+                Remover foto
+              </button>
             </div>
           </div>
         </div>
@@ -535,11 +531,11 @@
             <input type="number" step="0.01" min="0.5" id="newProdPrice" required value="7.50" class="w-full px-3 py-2.5 rounded-xl bg-black/50 border border-amber-500/30 text-sm text-white" />
           </div>
           <div>
-            <label class="text-xs font-bold text-amber-200 block mb-1">Estoque Inicial</label>
+            <label class="text-xs font-bold text-amber-200 block mb-1">Estoque</label>
             <input type="number" min="0" id="newProdStock" required value="12" class="w-full px-3 py-2.5 rounded-xl bg-black/50 border border-amber-500/30 text-sm text-white" />
           </div>
         </div>
-        <button type="submit" class="btn-gold w-full py-3 rounded-xl text-sm uppercase">Salvar no Estoque</button>
+        <button type="submit" id="btnSaveProductSubmit" class="btn-gold w-full py-3 rounded-xl text-sm uppercase">Salvar no Estoque</button>
       </form>
     </div>
   </div>
@@ -616,6 +612,7 @@ create policy "product_images_public_update" on storage.objects
       paymentMethod: 'CREDIT',
       lastReceiptOrder: null,
       pendingProductImage: null,
+      editingProductId: null,
       editingImageProductId: null,
       brandTaps: 0,
       staffUnlocked: false,
@@ -757,14 +754,10 @@ create policy "product_images_public_update" on storage.objects
         if (!preview) return;
         if (this.pendingProductImage) {
           preview.innerHTML = `<img src="${this.pendingProductImage}" alt="Prévia do produto" class="w-full h-full aspect-square object-cover" />`;
-          preview.classList.remove('border-dashed');
-          preview.classList.add('border-solid', 'border-amber-400');
           if (removeBtn) removeBtn.classList.remove('hidden');
         } else {
           const emoji = (document.getElementById('newProdEmoji')?.value || '').trim() || '🧀';
           preview.textContent = emoji;
-          preview.classList.add('border-dashed');
-          preview.classList.remove('border-solid', 'border-amber-400');
           if (removeBtn) removeBtn.classList.add('hidden');
         }
       },
@@ -1194,6 +1187,36 @@ create policy "product_images_public_update" on storage.objects
         document.getElementById('modalCheckout').classList.remove('hidden');
       },
 
+      openNewProductModal() {
+        this.editingProductId = null;
+        document.getElementById('modalProductTitle').textContent = '➕ Novo Item no Estoque';
+        document.getElementById('btnSaveProductSubmit').textContent = 'Salvar no Estoque';
+        document.getElementById('formProduct').reset();
+        document.getElementById('newProdEmoji').value = '🧀';
+        document.getElementById('newProdPrice').value = '7.50';
+        document.getElementById('newProdStock').value = '12';
+        this.clearNewProductImage();
+        document.getElementById('modalNewProduct').classList.remove('hidden');
+      },
+
+      openEditProductModal(productId) {
+        const prod = this.state.products.find((p) => p.id === productId);
+        if (!prod) return;
+        this.editingProductId = prod.id;
+        document.getElementById('modalProductTitle').textContent = '✏️ Editar Item';
+        document.getElementById('btnSaveProductSubmit').textContent = 'Salvar Alterações';
+        document.getElementById('newProdName').value = prod.name || '';
+        document.getElementById('newProdCat').value = prod.category || 'Lanches';
+        document.getElementById('newProdEmoji').value = prod.emoji || '🍽️';
+        document.getElementById('newProdPrice').value = Number(prod.price || 0).toFixed(2);
+        document.getElementById('newProdStock').value = Number(prod.stock || 0);
+        this.pendingProductImage = prod.image || null;
+        const inp = document.getElementById('newProdImageInput');
+        if (inp) inp.value = '';
+        this.updateNewProductPreview();
+        document.getElementById('modalNewProduct').classList.remove('hidden');
+      },
+
       async saveNewProduct(ev) {
         ev.preventDefault();
         const name = document.getElementById('newProdName').value.trim();
@@ -1202,38 +1225,57 @@ create policy "product_images_public_update" on storage.objects
         const price = Math.max(0.5, parseFloat(document.getElementById('newProdPrice').value) || 5);
         const stock = Math.max(0, parseInt(document.getElementById('newProdStock').value, 10) || 0);
         if (!name) return;
-        const newId = Date.now();
+
+        const isEditing = !!this.editingProductId;
+        const targetId = isEditing ? this.editingProductId : Date.now();
         let finalImage = this.pendingProductImage || null;
         let storageMode = 'none';
-        if (finalImage) {
-          const uploaded = await this.uploadProductImageToSupabase(finalImage, newId);
+        if (finalImage && finalImage.startsWith('data:image/')) {
+          const uploaded = await this.uploadProductImageToSupabase(finalImage, targetId);
           finalImage = uploaded.url;
           storageMode = uploaded.storage;
         }
-        this.state.products.push({
-          id: newId,
-          name,
-          category,
-          emoji,
-          image: finalImage,
-          price,
-          stock,
-          active: stock > 0
-        });
+
+        if (isEditing) {
+          const prod = this.state.products.find((p) => p.id === targetId);
+          if (prod) {
+            prod.name = name;
+            prod.category = category;
+            prod.emoji = emoji;
+            prod.image = finalImage;
+            prod.price = price;
+            prod.stock = stock;
+            if (stock > 0) prod.active = true;
+            if (stock === 0) prod.active = false;
+          }
+        } else {
+          this.state.products.push({
+            id: targetId,
+            name,
+            category,
+            emoji,
+            image: finalImage,
+            price,
+            stock,
+            active: stock > 0
+          });
+        }
+
         localStorage.setItem(STORAGE_KEY, JSON.stringify(this.state));
         if (this.channel && !this.isRemoteApplying) {
           this.channel.postMessage({ type: 'STATE_SYNC', state: this.state });
         }
         const sync = await this.pushSupabaseState();
+        this.editingProductId = null;
         this.closeModal('modalNewProduct');
         ev.target.reset();
         this.clearNewProductImage();
         this.renderAll();
         if (sync.ok) {
           const extra = storageMode === 'bucket' ? ' (foto no Supabase Storage)' : '';
-          this.toast(`Item salvo direto no Supabase e sincronizado!${extra}`, 'success');
+          this.toast(`${isEditing ? 'Item atualizado' : 'Item salvo'} no Supabase e sincronizado!${extra}`, 'success');
         } else {
-          this.toast('Item salvo localmente (Supabase offline ou sem permissão).', 'error');
+          this.toast(`${isEditing ? 'Item atualizado' : 'Item salvo'} localmente (Supabase offline ou sem permissão).`, 'error');
         }
       },
 
@@ -1548,11 +1590,6 @@ create policy "product_images_public_update" on storage.objects
         this.renderAll();
       },
 
-      openNewProductModal() {
-        this.clearNewProductImage();
-        document.getElementById('modalNewProduct').classList.remove('hidden');
-      },
-
       renderStock() {
         const th = this.state.lowStockThreshold;
         const list = this.state.products.filter((p) => {
@@ -1574,7 +1611,7 @@ create policy "product_images_public_update" on storage.objects
               </div>
             </div>
             <div class="flex items-center gap-1.5">
-              <button type="button" onclick="App.triggerEditProductImage(${p.id})" title="Enviar/Alterar foto" class="px-2.5 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 text-xs font-bold text-amber-200">📷</button>
+              <button type="button" onclick="App.openEditProductModal(${p.id})" title="Editar cadastro do item" class="px-2.5 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 text-xs font-bold text-amber-200">✏️</button>
               <button type="button" onclick="App.adjustStock(${p.id}, -1)" class="px-2.5 py-1.5 rounded-xl bg-white/10 font-black">-1</button>
               <button type="button" onclick="App.adjustStock(${p.id}, 5)" class="px-2.5 py-1.5 rounded-xl bg-white/10 font-black">+5</button>
               <button type="button" onclick="App.toggleProductActive(${p.id})" class="px-3 py-1.5 rounded-xl text-xs font-extrabold ${p.active ? 'bg-emerald-600/30 text-emerald-200' : 'bg-red-600/30 text-red-200'}">${p.active ? 'Ativo' : 'Inativo'}</button>
