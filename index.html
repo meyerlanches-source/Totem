@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#170d08" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
   <title>Cantina da Meyer — Autoatendimento</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -93,6 +96,31 @@
     }
     .tef-ring { animation: pulseRing 1.6s infinite ease-in-out; }
 
+    @keyframes readyPopIn {
+      0% { transform: scale(0.7); opacity: 0; }
+      60% { transform: scale(1.08); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    @keyframes readyPulseGlow {
+      0%, 100% {
+        box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.75), 0 0 28px rgba(16, 185, 129, 0.45);
+        border-color: #34d399;
+        transform: scale(1);
+      }
+      50% {
+        box-shadow: 0 0 0 12px rgba(52, 211, 153, 0), 0 0 42px rgba(52, 211, 153, 0.8);
+        border-color: #a7f3d0;
+        transform: scale(1.03);
+      }
+    }
+    .ready-token-flash {
+      animation: readyPopIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards, readyPulseGlow 1.6s infinite ease-in-out 0.45s;
+    }
+    .ready-badge-ping {
+      display: inline-block;
+      animation: pulseRing 1.2s infinite ease-in-out;
+    }
+
     @media print {
       body * { visibility: hidden !important; }
       #printThermalArea, #printThermalArea * { visibility: visible !important; }
@@ -146,6 +174,7 @@
       <div id="staffActions" class="hidden flex items-center gap-1.5">
         <button type="button" id="btnToggleFrame" onclick="App.toggleKioskFrame()" class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-[11px] font-bold text-amber-200 hidden md:inline-flex items-center gap-1">📐 Moldura 32"</button>
         <button type="button" onclick="App.openLastReceiptModal()" class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-[11px] font-bold text-white">🧾 Comanda</button>
+        <button type="button" onclick="App.forceHardReload()" class="px-2.5 py-1.5 rounded-xl bg-sky-600/30 hover:bg-sky-600/50 border border-sky-400/50 text-[11px] font-bold text-sky-200">🔄 Limpar Cache</button>
         <button type="button" onclick="App.confirmResetDemo()" class="px-2.5 py-1.5 rounded-xl bg-red-900/50 hover:bg-red-800/60 border border-red-500/40 text-[11px] font-bold text-red-200">↺ Reset</button>
       </div>
     </div>
@@ -361,32 +390,15 @@
 
   <section id="standaloneTrackingView" class="hidden min-h-screen flex flex-col bg-[#110804] text-[#fff8ed]">
     <div class="awning-strip"></div>
-    <div class="px-4 sm:px-6 py-3 bg-[#190d07]/95 border-b border-amber-500/35 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-red-600 to-red-900 border-2 border-amber-400 flex items-center justify-center text-2xl">📺</div>
-        <div>
-          <div class="font-display text-2xl sm:text-3xl text-amber-300 leading-none">ACOMPANHAMENTO DE PEDIDOS</div>
-          <div class="text-xs text-[#dec7b4]">Cantina da Meyer</div>
-        </div>
-      </div>
-      <div class="flex flex-wrap items-center gap-2 text-xs">
-        <select id="tvFilterDining" onchange="App.renderStandaloneTracking()" class="px-3 py-2 rounded-xl bg-black/60 border border-amber-500/35 text-white font-bold">
-          <option value="ALL">Todos os Pedidos</option>
-          <option value="COMER_AQUI">🍽️ Comer na Cantina</option>
-          <option value="RETIRAR">🛍️ Retirar no Balcão</option>
-        </select>
-        <select id="tvScaleSelect" onchange="App.setTvScale(this.value)" class="px-3 py-2 rounded-xl bg-black/60 border border-amber-500/35 text-white font-bold">
-          <option value="1">Escala TV: 100%</option>
-          <option value="1.15">Escala TV: 115%</option>
-          <option value="1.3">Escala TV: 130%</option>
-        </select>
-        <button type="button" id="btnTvSound" onclick="App.toggleTvSound()" class="px-3 py-2 rounded-xl bg-emerald-600/30 border border-emerald-400/50 text-emerald-200 font-extrabold">🔔 Som: ON</button>
-        <button type="button" onclick="App.playChime(true)" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 font-bold">🔊 Testar Alerta</button>
-        <button type="button" onclick="App.toggleTvFullscreen()" class="px-3 py-2 rounded-xl bg-amber-500/20 border border-amber-400/50 text-amber-200 font-extrabold">⛶ Tela Cheia</button>
+    <div class="px-6 py-4 bg-[#190d07]/95 border-b border-amber-500/35 flex items-center justify-center sm:justify-start gap-3">
+      <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-red-600 to-red-900 border-2 border-amber-400 flex items-center justify-center text-2xl">📺</div>
+      <div>
+        <div class="font-display text-3xl sm:text-4xl text-amber-300 leading-none">ACOMPANHAMENTO DE PEDIDOS</div>
+        <div class="text-xs sm:text-sm text-[#dec7b4]">Cantina da Meyer</div>
       </div>
     </div>
 
-    <div id="tvBoardScaleWrap" class="flex-1 p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start transition-transform origin-top">
+    <div id="tvBoardScaleWrap" class="flex-1 p-5 sm:p-7 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       <div class="lg:col-span-5 panel-wood rounded-3xl p-5 border-amber-400/40">
         <div class="flex items-center justify-between mb-4">
           <h2 class="font-display text-2xl sm:text-3xl text-amber-300">⏳ EM PREPARO</h2>
@@ -400,7 +412,7 @@
           <h2 class="font-display text-2xl sm:text-3xl text-emerald-300">✅ PRONTO P/ RETIRAR</h2>
           <span id="tvReadyCount" class="px-3.5 py-1 rounded-full bg-emerald-500/25 border border-emerald-400/60 text-emerald-200 font-black text-sm">0</span>
         </div>
-        <div id="tvReadyGrid" class="grid grid-cols-2 gap-3.5"></div>
+        <div id="tvReadyGrid" class="grid grid-cols-2 gap-4"></div>
       </div>
 
       <div class="lg:col-span-2 panel-wood rounded-3xl p-4 border-white/15">
@@ -584,6 +596,7 @@ end $$;`;
         if (viewParam === 'tracking') {
           document.body.classList.add('tracking-standalone');
           document.getElementById('standaloneTrackingView').classList.remove('hidden');
+          this.initTvAutoFullscreen();
           this.renderStandaloneTracking();
           return;
         }
@@ -1194,16 +1207,31 @@ end $$;`;
         this.renderAll();
       },
 
+      initTvAutoFullscreen() {
+        const tryFullscreen = () => {
+          if (!document.fullscreenElement) {
+            document.documentElement.requestFullscreen?.().catch(() => {});
+          }
+        };
+        tryFullscreen();
+        window.addEventListener('pointerdown', tryFullscreen, { once: true });
+      },
+
       openTrackingWindow() {
         const url = new URL(window.location.href);
         url.searchParams.set('view', 'tracking');
-        const win = window.open(url.toString(), 'MeyerOrderTV', 'noopener');
-        if (!win) window.location.href = url.toString();
+        url.searchParams.set('v', String(Date.now()));
+        const features = 'popup=yes,width=' + screen.availWidth + ',height=' + screen.availHeight + ',left=0,top=0';
+        const win = window.open(url.toString(), 'MeyerOrderTV', features);
+        if (!win) {
+          this.toast('Permita pop-ups no navegador para abrir a Tela de Pedidos separada.', 'error');
+        } else {
+          win.focus();
+        }
       },
 
       renderStandaloneTracking() {
-        const filter = document.getElementById('tvFilterDining')?.value || 'ALL';
-        const orders = this.state.orders.filter((o) => filter === 'ALL' || o.diningMode === filter);
+        const orders = this.state.orders;
         const prep = orders.filter((o) => o.status === 'PREPARING');
         const ready = orders.filter((o) => o.status === 'READY');
         const delivered = orders.filter((o) => o.status === 'DELIVERED').slice(0, 8);
@@ -1218,13 +1246,16 @@ end $$;`;
           </div>
         `).join('') || '<div class="col-span-full text-center text-sm text-[#dec7b4]">Sem senhas em preparo</div>';
 
-        const newlyReady = ready.some((o) => !this.knownReadyIds.has(o.id));
+        const newlyReadyOrders = ready.filter((o) => !this.knownReadyIds.has(o.id));
         ready.forEach((o) => this.knownReadyIds.add(o.id));
-        if (newlyReady && this.tvSound) this.playChime(false);
+        if (newlyReadyOrders.length > 0) {
+          this.playChime(newlyReadyOrders[0].token);
+        }
 
         document.getElementById('tvReadyGrid').innerHTML = ready.map((o) => `
-          <div class="bg-emerald-950/70 border-2 border-emerald-400 rounded-2xl p-5 text-center ready-token-flash">
-            <div class="font-display text-5xl text-emerald-300">${o.token}</div>
+          <div class="bg-emerald-950/80 border-2 border-emerald-400 rounded-2xl p-5 text-center ready-token-flash">
+            <div class="text-[11px] font-black uppercase tracking-wider text-emerald-200 mb-1 ready-badge-ping">● PRONTO PARA RETIRAR</div>
+            <div class="font-display text-5xl sm:text-6xl text-emerald-300">${o.token}</div>
             <div class="text-xs font-bold text-emerald-100 mt-1">${o.diningMode === 'COMER_AQUI' ? '🍽️ Cantina' : '🛍️ Balcão'}</div>
           </div>
         `).join('') || '<div class="col-span-full text-center text-sm text-[#dec7b4]">Aguardando pedidos prontos</div>';
@@ -1237,34 +1268,39 @@ end $$;`;
         `).join('') || '<div class="text-[#dec7b4]">Nenhum</div>';
       },
 
-      setTvScale(val) {
-        document.getElementById('tvBoardScaleWrap').style.transform = `scale(${val})`;
-      },
-
-      toggleTvSound() {
-        this.tvSound = !this.tvSound;
-        document.getElementById('btnTvSound').textContent = this.tvSound ? '🔔 Som: ON' : '🔕 Som: OFF';
-      },
-
-      toggleTvFullscreen() {
-        if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
-        else document.exitFullscreen?.().catch(() => {});
-      },
-
-      playChime() {
+      playChime(token = '') {
         try {
           const ctx = new (window.AudioContext || window.webkitAudioContext)();
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(880, ctx.currentTime);
-          gain.gain.setValueAtTime(0.12, ctx.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start();
-          osc.stop(ctx.currentTime + 0.35);
+          const notes = [587.33, 783.99, 1046.50];
+          notes.forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            const start = ctx.currentTime + idx * 0.16;
+            osc.frequency.setValueAtTime(freq, start);
+            gain.gain.setValueAtTime(0.001, start);
+            gain.gain.exponentialRampToValueAtTime(0.22, start + 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.001, start + 0.48);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(start);
+            osc.stop(start + 0.5);
+          });
         } catch (e) {}
+
+        if (token && 'speechSynthesis' in window) {
+          setTimeout(() => {
+            try {
+              window.speechSynthesis.cancel();
+              const cleanToken = token.replace('#', '').replace('-', ' ');
+              const utter = new SpeechSynthesisUtterance(`Senha ${cleanToken}, pronta para retirar`);
+              utter.lang = 'pt-BR';
+              utter.rate = 0.95;
+              utter.pitch = 1.05;
+              window.speechSynthesis.speak(utter);
+            } catch (e) {}
+          }, 600);
+        }
       },
 
       setStockFilter(filter) {
@@ -1364,6 +1400,23 @@ end $$;`;
         if (!document.getElementById('standaloneTrackingView').classList.contains('hidden')) {
           this.renderStandaloneTracking();
         }
+      },
+
+      async forceHardReload() {
+        try {
+          if ('caches' in window) {
+            const keys = await caches.keys();
+            await Promise.all(keys.map((k) => caches.delete(k)));
+          }
+          if ('serviceWorker' in navigator) {
+            const regs = await navigator.serviceWorker.getRegistrations();
+            await Promise.all(regs.map((r) => r.unregister()));
+          }
+          sessionStorage.clear();
+        } catch (e) {}
+        const url = new URL(window.location.href);
+        url.searchParams.set('v', String(Date.now()));
+        window.location.replace(url.toString());
       },
 
       confirmResetDemo() {
