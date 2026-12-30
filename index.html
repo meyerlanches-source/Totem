@@ -121,15 +121,61 @@
       animation: pulseRing 1.2s infinite ease-in-out;
     }
 
+    .cupom-wrap {
+      font-family: 'Courier New', Courier, monospace;
+      background: #ffffff;
+      color: #000000;
+      border-radius: 6px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+      line-height: 1.32;
+      white-space: normal;
+      margin: 0 auto;
+    }
+    .cupom-wrap.thermal-80mm { width: 100%; max-width: 340px; padding: 14px 12px; font-size: 11px; }
+    .cupom-wrap.thermal-58mm { width: 100%; max-width: 245px; padding: 10px 8px; font-size: 10px; }
+    .cupom-hr { border: none; border-top: 1px dashed #000; margin: 6px 0; }
+    .cupom-center { text-align: center; }
+    .cupom-bold { font-weight: 700; }
+    .cupom-row { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
+    .cupom-table { width: 100%; border-collapse: collapse; font-size: inherit; }
+    .cupom-table th { text-align: left; font-weight: 700; border-bottom: 1px dashed #000; padding: 2px 0 3px; font-size: 0.92em; }
+    .cupom-table td { padding: 3px 0; vertical-align: top; }
+    .cupom-right { text-align: right; white-space: nowrap; }
+
     @media print {
-      body * { visibility: hidden !important; }
-      #printThermalArea, #printThermalArea * { visibility: visible !important; }
-      #printThermalArea { position: fixed; left: 0; top: 0; width: 100%; background: #fff !important; color: #000 !important; }
-      body.printing-modal-receipt #printThermalArea,
-      body.printing-modal-receipt #printThermalArea * { visibility: hidden !important; }
-      body.printing-modal-receipt #receiptPrintArea,
-      body.printing-modal-receipt #receiptPrintArea * { visibility: visible !important; }
-      body.printing-modal-receipt #receiptPrintArea { position: fixed; left: 0; top: 0; width: 100%; background: #fff !important; color: #000 !important; }
+      @page { margin: 2mm; size: auto; }
+      html, body {
+        background: #ffffff !important;
+        background-image: none !important;
+        color: #000000 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        min-height: 0 !important;
+        height: auto !important;
+      }
+      body > *:not(#dedicatedPrintRoot) {
+        display: none !important;
+      }
+      #dedicatedPrintRoot {
+        display: block !important;
+        position: static !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+        color: #000000 !important;
+      }
+      #dedicatedPrintRoot .cupom-wrap {
+        box-shadow: none !important;
+        border: none !important;
+        border-radius: 0 !important;
+        max-width: 100% !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 4px 6px !important;
+        background: #ffffff !important;
+        color: #000000 !important;
+      }
     }
 
     body.tracking-standalone #topChrome,
@@ -336,7 +382,7 @@
             </div>
           </div>
           <div id="printThermalArea" class="flex justify-center my-3">
-            <div id="thermalPreview" class="thermal-paper thermal-80mm"></div>
+            <div id="thermalPreview" class="cupom-wrap thermal-80mm"></div>
           </div>
           <div class="grid grid-cols-2 gap-2 mt-3">
             <button type="button" onclick="App.printThermal('kitchen')" class="btn-gold py-2.5 rounded-xl text-xs uppercase">🖨️ Imprimir</button>
@@ -553,7 +599,7 @@
       <p class="text-xs text-[#dec7b4] mb-3">A comanda térmica foi gerada e o pedido já aparece no KDS.</p>
       <div class="flex justify-center mb-4">
         <div id="receiptPrintArea" class="flex justify-center w-full">
-          <div id="receiptModalPaper" class="thermal-paper thermal-80mm text-left"></div>
+          <div id="receiptModalPaper" class="cupom-wrap thermal-80mm text-left"></div>
         </div>
       </div>
       <div class="grid grid-cols-2 gap-2">
@@ -1583,9 +1629,63 @@ create policy "product_images_public_update" on storage.objects
         }
       },
 
+      renderThermalReceiptHtml(order) {
+        if (!order) return '<div class="cupom-center">Aguardando pedidos...</div>';
+        const d = order.createdAt ? new Date(order.createdAt) : new Date();
+        const dtStr = d.toLocaleDateString('pt-BR') + ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        const totalQty = (order.items || []).reduce((s, i) => s + Number(i.qty || 0), 0);
+        const payLabel = order.paymentMethod === 'CREDIT' ? 'Cartão de Crédito' : order.paymentMethod === 'DEBIT' ? 'Cartão de Débito' : 'PIX';
+        const diningLabel = order.diningMode === 'COMER_AQUI' ? 'Comer na Cantina' : 'Retirar no Balcão';
+
+        const rowsHtml = (order.items || []).map((i) => `
+          <tr>
+            <td style="width:14%;">${i.qty}x</td>
+            <td style="width:46%;">${this.esc(i.name)}</td>
+            <td class="cupom-right" style="width:20%;">${Number(i.price || 0).toFixed(2).replace('.', ',')}</td>
+            <td class="cupom-right" style="width:20%;">${(Number(i.price || 0) * Number(i.qty || 0)).toFixed(2).replace('.', ',')}</td>
+          </tr>
+        `).join('');
+
+        return `
+          <div class="cupom-center">
+            <div class="cupom-bold" style="font-size:1.25em;">CANTINA DA MEYER</div>
+            <div>Autoatendimento • Comprovante</div>
+          </div>
+          <hr class="cupom-hr" />
+          <div class="cupom-center cupom-bold">DETALHE DO PEDIDO</div>
+          <hr class="cupom-hr" />
+          <table class="cupom-table">
+            <thead>
+              <tr>
+                <th>QTD</th>
+                <th>DESCRIÇÃO</th>
+                <th class="cupom-right">UNIT</th>
+                <th class="cupom-right">TOTAL</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+          <hr class="cupom-hr" />
+          <div class="cupom-row"><span>QTD. TOTAL DE ITENS</span><span class="cupom-bold">${totalQty}</span></div>
+          <div class="cupom-row cupom-bold" style="font-size:1.25em; margin-top:4px;"><span>VALOR TOTAL R$</span><span>${Number(order.total || 0).toFixed(2).replace('.', ',')}</span></div>
+          <hr class="cupom-hr" />
+          <div class="cupom-row cupom-bold"><span>FORMA DE PAGAMENTO</span><span>Valor Pago</span></div>
+          <div class="cupom-row"><span>${payLabel}</span><span>${Number(order.total || 0).toFixed(2).replace('.', ',')}</span></div>
+          <hr class="cupom-hr" />
+          <div class="cupom-center">
+            <div style="font-size:0.9em;">SENHA PARA RETIRADA</div>
+            <div class="cupom-bold" style="font-size:2em; letter-spacing:1px; margin:2px 0;">${this.esc(order.token)}</div>
+            <div class="cupom-bold">${diningLabel}</div>
+            <div style="margin-top:4px; font-size:0.9em;">${dtStr}</div>
+          </div>
+          <hr class="cupom-hr" />
+          <div class="cupom-center" style="font-size:0.9em;">Obrigado pela preferência!</div>
+        `;
+      },
+
       renderReceiptModal(order) {
         document.getElementById('receiptTokenBig').textContent = order.token;
-        document.getElementById('receiptModalPaper').textContent = this.formatThermalReceipt(order);
+        document.getElementById('receiptModalPaper').innerHTML = this.renderThermalReceiptHtml(order);
         document.getElementById('modalReceipt').classList.remove('hidden');
       },
 
@@ -1630,9 +1730,20 @@ create policy "product_images_public_update" on storage.objects
       },
 
       printThermal(target = 'kitchen') {
-        if (target === 'modal') document.body.classList.add('printing-modal-receipt');
-        window.print();
-        setTimeout(() => document.body.classList.remove('printing-modal-receipt'), 400);
+        const order = this.lastReceiptOrder || this.state.orders[0];
+        if (!order) return this.toast('Ainda não há comanda para imprimir.', 'error');
+        const root = document.getElementById('dedicatedPrintRoot');
+        if (!root) return window.print();
+        const widthClass = this.state.paperWidth === '58mm' ? 'thermal-58mm' : 'thermal-80mm';
+        root.innerHTML = `<div class="cupom-wrap ${widthClass}">${this.renderThermalReceiptHtml(order)}</div>`;
+        root.classList.remove('hidden');
+        setTimeout(() => {
+          window.print();
+          setTimeout(() => {
+            root.classList.add('hidden');
+            root.innerHTML = '';
+          }, 500);
+        }, 80);
       },
 
       downloadThermalTxt() {
@@ -1677,7 +1788,7 @@ create policy "product_images_public_update" on storage.objects
         const active = this.state.orders.filter((o) => o.status !== 'DELIVERED');
         document.getElementById('badgeKitchenCount').textContent = active.filter((o) => o.status === 'PREPARING').length;
         const latest = this.state.orders[0];
-        document.getElementById('thermalPreview').textContent = latest ? this.formatThermalReceipt(latest) : 'Aguardando pedidos...';
+        document.getElementById('thermalPreview').innerHTML = this.renderThermalReceiptHtml(latest);
 
         document.getElementById('kdsOrdersList').innerHTML = active.map((o) => `
           <div class="panel-wood rounded-2xl p-4 flex flex-col justify-between gap-3">
@@ -1708,7 +1819,7 @@ create policy "product_images_public_update" on storage.objects
         const order = this.state.orders.find((o) => o.id === orderId);
         if (!order) return;
         this.lastReceiptOrder = order;
-        document.getElementById('thermalPreview').textContent = this.formatThermalReceipt(order);
+        document.getElementById('thermalPreview').innerHTML = this.renderThermalReceiptHtml(order);
         this.printThermal('kitchen');
       },
 
@@ -2036,5 +2147,6 @@ create policy "product_images_public_update" on storage.objects
 
     window.addEventListener('DOMContentLoaded', () => App.init());
   </script>
+  <div id="dedicatedPrintRoot" class="hidden"></div>
 </body>
 </html>
