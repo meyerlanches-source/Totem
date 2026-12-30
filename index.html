@@ -289,7 +289,7 @@
         </div>
       </div>
 
-      <div id="totemCatalogScreen" class="hidden pb-24">
+      <div id="totemCatalogScreen" class="hidden pb-[340px]">
         <div class="panel-wood rounded-2xl p-3 mb-4 flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-2.5 flex-wrap">
             <button type="button" onclick="App.openDiningStep()" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-amber-200">← Tipo de Pedido</button>
@@ -323,22 +323,24 @@
             </div>
           </div>
 
-          <section class="w-full max-w-3xl mx-auto">
-            <div class="panel-wood rounded-3xl p-4 sm:p-5">
-              <div class="flex items-center justify-between mb-3">
-                <h2 class="font-display text-xl text-amber-300">🛒 Meu Pedido</h2>
+          <section class="fixed bottom-0 left-0 right-0 z-40 px-3 sm:px-5 pb-3 pt-2 bg-gradient-to-t from-[#110804] via-[#110804]/95 to-transparent pointer-events-none">
+            <div class="w-full max-w-4xl mx-auto panel-wood rounded-3xl p-3.5 sm:p-4 border-2 border-amber-500/45 shadow-[0_-12px_40px_rgba(0,0,0,0.85)] pointer-events-auto">
+              <div class="flex items-center justify-between mb-2">
+                <h2 class="font-display text-lg sm:text-xl text-amber-300">🛒 Meu Pedido</h2>
                 <button type="button" onclick="App.clearCart()" class="text-xs font-bold text-red-300 hover:text-red-200">Limpar</button>
               </div>
-              <div id="cartItemsContainer" class="space-y-2.5 max-h-[340px] overflow-y-auto pr-1"></div>
-              <div id="upsellBox" class="mt-3 pt-3 border-t border-amber-500/20 hidden">
-                <div class="text-[11px] font-extrabold uppercase text-amber-300 mb-2">✨ Que tal completar?</div>
+              <div id="cartItemsContainer" class="space-y-2 max-h-[150px] overflow-y-auto pr-1"></div>
+              <div id="upsellBox" class="mt-2 pt-2 border-t border-amber-500/20 hidden">
+                <div class="text-[11px] font-extrabold uppercase text-amber-300 mb-1.5">✨ Que tal completar?</div>
                 <div id="upsellButtons" class="flex flex-wrap gap-1.5"></div>
               </div>
-              <div class="mt-4 pt-3 border-t border-amber-500/25 space-y-1.5 text-sm">
-                <div class="flex justify-between text-[#dec7b4]"><span>Itens</span><span id="cartQtyTotal" class="font-bold text-white">0</span></div>
-                <div class="flex justify-between text-lg font-black text-amber-300"><span>Total</span><span id="cartPriceTotal">R$ 0,00</span></div>
+              <div class="mt-2.5 pt-2.5 border-t border-amber-500/25 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-4 text-sm">
+                  <div class="text-[#dec7b4]">Itens: <span id="cartQtyTotal" class="font-bold text-white">0</span></div>
+                  <div class="text-lg font-black text-amber-300">Total: <span id="cartPriceTotal">R$ 0,00</span></div>
+                </div>
+                <button type="button" id="btnOpenCheckout" onclick="App.openCheckoutModal()" disabled class="btn-gold px-6 sm:px-8 py-3 rounded-2xl text-xs sm:text-sm uppercase tracking-wide">💳 Ir para Pagamento (TEF / Pix)</button>
               </div>
-              <button type="button" id="btnOpenCheckout" onclick="App.openCheckoutModal()" disabled class="btn-gold w-full py-3.5 rounded-2xl text-sm uppercase tracking-wide mt-4">💳 Ir para Pagamento (TEF / Pix)</button>
             </div>
           </section>
         </div>
